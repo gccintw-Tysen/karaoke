@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>回聲 KTV</title>
+<meta name="claude:search" content="回聲 KTV：卡拉OK練唱工具。唱歌時底部有一排大按鈕，一鍵切換伴奏、輕聲導唱、完整導唱；即時音高軌道對照旋律。唱完自動複盤，挑出音準、拍子、情感表現最弱的句子，可聽回放、慢速重練並比較前後分數。可用歌名或歌手找 KTV 伴奏與原唱 MTV，影片在上方大畫面播放。Karaoke, singing practice, pitch trainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+/* 包廂：酒紅絨布 + 舞台深色 + 導唱黃；唱準薄荷綠、走音橘 */
+:root{color-scheme:dark;--bg:#4a0d1f;--deep:#22060e;--ink:#fff3e6;--dim:#e0b9ae;--guide:#ffcb3d;--ok:#6fe3b4;--off:#ff8a5c;--line:#7a2a3c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:900;text-wrap:balance}p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--line);padding:8px 16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--guide);color:#2a1200}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,textarea,select{width:100%;min-height:44px;background:var(--deep);border:1px solid #a05263;border-radius:8px;padding:9px 11px}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--guide)}input[type=range],input[type=file]{padding:6px 0;border:0;background:none;accent-color:var(--guide)}
+label{display:block;font-size:14px;color:var(--dim)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.dim{color:var(--dim);font-size:14px}
+canvas{display:block;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="home">
+<style>
+#home header{background:var(--deep);padding:22px 0 0}
+#home h1{font-size:clamp(32px,8vw,50px);margin-bottom:6px}
+#heroC{height:130px;margin-top:8px}
+#fQ{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:16px;max-width:680px}#fQ input{min-height:56px;font-size:18px;background:var(--ink);color:#2a0710;border:0}#fQ input::placeholder{color:#8a5a5f}#fQ button{min-height:56px;font-size:18px}
+#sug{display:grid;max-width:680px}#sug button{background:none;text-align:left;border-radius:0;border-bottom:1px solid var(--line);padding:10px 2px;font-weight:700}#sug small{display:block;font-weight:400;color:var(--dim);font-size:14px}
+#res h2{font-size:21px;margin:22px 0 4px}#res .it{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}#res .it img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;grid-row:span 2}#res .it b{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#res .it .row{justify-content:space-between;flex-wrap:nowrap}#res .it .dim{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#res .it button{flex:none}#res [aria-pressed=true]{background:var(--ink);color:#2a0710}
+@media(min-width:860px){#res .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}}
+.song{display:grid;grid-template-columns:1fr 92px auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.song b{font-size:19px;display:block;line-height:1.3;overflow-wrap:anywhere}.song svg{width:92px;height:40px}.song img{width:92px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.sec{padding:26px 0}.sec h2{font-size:23px;margin-bottom:8px}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;min-height:52px;display:flex;align-items:center;font-size:18px}summary::before{content:"＋";color:var(--guide);margin-right:10px}details[open]>summary::before{content:"－"}
+details form{display:grid;gap:12px;padding:4px 0 20px;max-width:640px}
+.note{background:var(--deep);border-radius:10px;padding:12px 14px;font-size:15px}
+.two{display:grid;gap:0 48px}@media(min-width:860px){.two{grid-template-columns:3fr 2fr}}
+.hist{display:grid;grid-template-columns:1fr auto;padding:9px 0;border-bottom:1px solid var(--line)}.hist b{font-size:22px;color:var(--guide);grid-row:span 2;align-self:center}
+</style>
+<header><div class="wrap"><h1>回聲 KTV</h1><p>唱完一首，馬上知道哪幾句要再練。</p>
+<form id="fQ" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="歌名或歌手" placeholder="輸入歌名或歌手"><button class="go">找歌</button></form><div id="sug"></div></div><canvas id="heroC" aria-hidden="true"></canvas></header>
+<div class="wrap" id="res" aria-live="polite"></div>
+<div class="wrap two">
+<section class="sec"><h2 id="sH1">選一首開始</h2><p class="dim" id="hotNo" hidden>這個試用頁不能播放 YouTube，請到正式網站唱這些歌。</p><div id="songs"></div>
+<h2 style="margin-top:34px">音準練習</h2><p class="dim">電腦合成的老歌，有標準旋律，複盤最詳細。</p><div id="songs2"></div>
+<div class="row" style="margin-top:16px"><button id="demo">先看一次示範複盤</button><span class="dim">不用麥克風，用合成歌聲示範</span></div>
+</section>
+<div>
+<section class="sec"><h2>加入自己的歌</h2>
+<details id="dYT"><summary>貼 YouTube 連結</summary><form id="fYT">
+<p class="note" id="ytNo" hidden>這個試用頁會擋下 YouTube 播放，請改用完整版檔案（放到自己的網站後開啟）。在這裡仍可先存歌單。</p>
+<label>歌名<input id="ytT" required maxlength="80"></label>
+<label>伴奏版（卡拉OK、KTV）連結<input id="ytA" required inputmode="url" placeholder="https://www.youtube.com/watch?v="></label>
+<label>原唱／導唱版連結（填了才能一鍵切換）<input id="ytB" inputmode="url"></label>
+<label>原唱版比伴奏版晚幾秒開始唱（早就填負數）<input id="ytO" type="number" step="0.1" value="0"></label>
+<label>LRC 時間歌詞（可不填；填了才能判斷拍子）<textarea id="ytL" rows="3" placeholder="[00:12.50]第一句歌詞"></textarea></label>
+<div class="row"><button class="go">加入歌單</button><a id="ytS" href="https://www.youtube.com/results?search_query=%E4%BC%B4%E5%A5%8F+KTV" target="_blank" rel="noopener" style="color:var(--guide)">到 YouTube 找伴奏</a></div>
+</form></details>
+<details><summary>匯入音檔</summary><form id="fF">
+<label>歌名<input id="fT" required maxlength="80"></label>
+<label>伴奏檔，或左右聲道伴唱檔<input id="fA" type="file" accept="audio/*,video/*" required></label>
+<label class="chk"><input id="fLR" type="checkbox">左聲道是伴奏、右聲道有導唱</label>
+<label>人聲檔（另外準備的純人聲，可不填）<input id="fB" type="file" accept="audio/*,video/*"></label>
+<label>LRC 時間歌詞（可不填）<textarea id="fL" rows="3"></textarea></label>
+<p class="dim">有人聲時會自動抓出旋律，音準和拍子都能逐句比對。音檔只留在這台裝置，重新整理後要再選一次。</p>
+<button class="go">分析並加入</button></form></details>
+<details id="dK"><summary>YouTube 搜尋設定</summary><div style="display:grid;gap:12px;padding:4px 0 20px;max-width:640px">
+<p>搜尋用的是 YouTube 官方服務，需要一組免費的 API 金鑰，設定一次就好。</p>
+<ol style="margin:0;padding-left:1.4em"><li>到 <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" style="color:var(--guide)">Google Cloud</a> 登入並建立專案，按「啟用」。</li><li>到「憑證」建立 API 金鑰。</li><li>金鑰限制選「網站」，填這個網址：<b id="kU2"></b>，API 限制選 YouTube Data API v3。</li></ol>
+<label>API 金鑰（只存在這台裝置）<input id="kI" type="password" autocomplete="off"></label><div class="row"><button class="go" id="kS">儲存</button><span id="kM" role="status"></span></div></div></details>
+<details><summary>麥克風與延遲</summary><form id="fS" onsubmit="return false">
+<label class="chk"><input id="sH" type="checkbox">我戴著耳機（評分較準）</label>
+<label>延遲校正 <output id="sO"></output><input id="sL" type="range" min="-100" max="400" step="10"></label>
+<p class="dim">用藍牙耳機、或拍子一直被判慢時，往右調。</p></form></details>
+</section>
+<section class="sec" id="hSec" hidden><h2>練習紀錄</h2><div id="hist"></div></section>
+</div></div>
+</main>
+
+<main id="sing" hidden>
+<style>
+#sing{height:100dvh;display:flex;flex-direction:column;background:var(--deep);overflow:hidden}
+#sTop{display:flex;gap:10px;align-items:center;padding:8px 12px}#sTop b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#key{display:flex;align-items:center;gap:2px}#key button{padding:0 13px}#key span{min-width:58px;text-align:center;font-size:14px}
+#vids{position:relative;width:100%;aspect-ratio:16/9;max-height:46dvh;background:#000;flex:none}#vids>div{position:absolute;inset:0;background:#000}#vids iframe{width:100%;height:100%;display:block}
+#lane{flex:1;min-height:90px;position:relative}#lane canvas{position:absolute;inset:0;height:100%}
+#say{position:absolute;top:8px;left:12px;right:12px;font-weight:700;font-size:15px}
+#ly{padding:10px 14px 12px;min-height:124px;font-weight:900}
+#ly div{font-size:clamp(25px,7.4vw,46px);line-height:1.35}#ly div+div{font-size:clamp(17px,4.6vw,26px);opacity:.6;text-align:right}
+#ly span{color:transparent;background:linear-gradient(90deg,var(--guide) var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text;white-space:pre-wrap}
+#prog{height:5px;background:var(--line)}#prog i{display:block;height:100%;background:var(--ink);width:0}
+#dock{background:var(--bg);padding:10px 12px max(12px,env(safe-area-inset-bottom))}
+#gd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:760px;margin:auto}
+#gd button{min-height:68px;font-size:19px;line-height:1.2;padding:4px}#gd small{display:block;font-size:13px;font-weight:400}
+#gd button[aria-pressed=true]{background:var(--guide);color:#2a1200}
+#dk2{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:6px auto 0;gap:8px}
+#dk2 .chk{font-size:14px}#nud{flex-wrap:nowrap;gap:6px}#dk2 button{font-size:14px;padding:6px 10px;white-space:nowrap}
+</style>
+<div id="sTop"><button id="sX">離開</button><b id="sT"></b><div id="key"><button id="kD" aria-label="降一個調">－</button><span id="kV"></span><button id="kU" aria-label="升一個調">＋</button></div></div>
+<div id="vids" hidden></div>
+<div id="lane"><canvas id="laneC" aria-hidden="true"></canvas><div id="say" role="status"></div></div>
+<div id="ly"><div id="l1"></div><div id="l2"></div></div>
+<div id="prog"><i></i></div>
+<div id="dock"><div id="gd" role="group" aria-label="導唱切換">
+<button data-g="0">伴奏<small>自己唱</small></button><button data-g="1">輕聲導唱<small>小聲帶著</small></button><button data-g="2">完整導唱<small>跟著學</small></button></div>
+<div id="dk2"><label class="chk" id="aL"><input type="checkbox" id="auto">上次弱句自動導唱</label><span id="nud" class="row" hidden><button data-n="-.1">原唱早些</button><button data-n=".1">原唱晚些</button></span><button id="sE">唱完了，看複盤</button></div></div>
+</main>
+
+<main id="rev" hidden>
+<style>
+#rTop{background:var(--deep);padding:18px 0 22px}#rTop h1{font-size:clamp(28px,7vw,42px);margin:10px 0 14px}
+.sc{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}#tot{font-size:clamp(68px,20vw,112px);font-weight:900;line-height:1;color:var(--guide)}
+.m{display:grid;grid-template-columns:5em 1fr 2.4em;gap:8px;align-items:center;font-size:15px}.m i{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.m i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c)}
+#strip{display:flex;gap:3px;align-items:flex-end;height:84px;margin:12px 0 4px}#strip button{flex:1;padding:0;min-height:0;height:100%;background:none;display:flex;align-items:flex-end;border-radius:4px}#strip i{display:block;width:100%;border-radius:4px 4px 0 0}#strip [aria-pressed=true]{background:#ffffff2b}
+#weak{display:grid;gap:8px;margin:12px 0 24px}@media(min-width:760px){#weak{grid-template-columns:repeat(3,1fr)}}#weak button{text-align:left;padding:12px 14px;line-height:1.4}#weak button[aria-pressed=true]{background:var(--ink);color:#2a0710}#weak small{display:block;font-weight:400;font-size:14px}
+#det{background:var(--deep);padding:22px 0 30px}#det h2{font-size:clamp(24px,6vw,34px)}#dC{height:210px;margin:12px 0}#find{display:grid;gap:12px;margin:0 0 18px;padding:0;list-style:none;max-width:68ch}#find b{color:var(--guide)}
+#cmp{font-weight:700;color:var(--ok)}
+</style>
+<div id="rTop"><div class="wrap"><div class="row"><button id="rH">回歌單</button><button id="rA">整首再唱一次</button></div><h1 id="rT"></h1>
+<div class="sc"><div id="tot"></div><div id="ms"></div></div><p id="rN" class="dim" style="margin-top:12px"></p><div id="fix"></div></div></div>
+<div class="wrap" style="padding-top:22px"><h2 id="wH"></h2><div id="strip"></div><p class="dim">每一條是一句，越高越好。點任何一句都能看。</p><div id="weak"></div></div>
+<div id="det"><div class="wrap"><h2 id="dT"></h2><p id="cmp" role="status"></p><canvas id="dC" aria-hidden="true"></canvas><ul id="find"></ul>
+<div class="row"><button id="bMe">聽我唱的</button><button id="bG">聽導唱</button><button id="bS">慢速重練</button><button id="bR" class="go">重練這句</button></div></div></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const pct=(a,p)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]},med=a=>pct(a,.5);
+const fold=(a,b)=>(((a-b)*100+600)%1200+1200)%1200-600;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('echo-'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('echo-'+k,JSON.stringify(v))}catch{}};
+const cfg=Object.assign({lat:0,phones:false,auto:true},load('cfg',{}));
+const inClaude=!!window.claude;
+
+/* ---------- 內建歌（詞曲皆屬公有領域）：字:音級/拍，~ 是同一個字的延續 ---------- */
+const BUILT=[
+{id:'songbie',t:'送別',by:'李叔同 詞',root:62,bpm:76,bar:4,pick:0,ph:[
+"長:5/1 亭:3/.5 ~:5/.5 外:1'/2 古:6/1 道:1'/1 邊:5/2","芳:5/1 草:1/.5 ~:2/.5 碧:3/1 連:2/.5 ~:1/.5 天:2/4",
+"晚:5/1 風:3/.5 ~:5/.5 拂:1'/1.5 柳:7/.5 笛:6/1 聲:1'/1 殘:5/2","夕:5/1 陽:2/.5 ~:3/.5 山:4/1.5 外:7,/.5 山:1/4",
+"天:6/1 之:1'/1 涯:1'/2 地:7/1 之:6/.5 ~:7/.5 角:1'/2","知:6/.5 ~:7/.5 交:1'/.5 ~:6/.5 半:6/.5 ~:5/.5 零:3/.5 ~:1/.5 落:2/4",
+"一:5/1 瓢:3/.5 ~:5/.5 濁:1'/1.5 酒:7/.5 盡:6/1 餘:1'/1 歡:5/2","今:5/1 宵:2/.5 ~:3/.5 別:4/1.5 夢:7,/.5 寒:1/4"],
+ch:"1 1 4 1 1 1 5 5 1 1 4 1 5 5 1 1 4 1 5 1 4 1 5 5 1 1 4 1 5 5 1 1",cb:2},
+{id:'grace',t:'Amazing Grace',by:'John Newton 詞',root:67,bpm:84,bar:3,pick:1,ph:[
+"A:5,/1 maz:1/2 ing :3/.5 ~:1/.5 grace, :3/2 how :2/1 sweet :1/2 the :6,/1 sound:5,/2","That :5,/1 saved :1/2 a :3/.5 ~:1/.5 wretch :3/2 like :2/1 me:5/5",
+"I :3/1 once :5/2 was :3/.5 ~:1/.5 lost, :3/2 but :2/1 now :1/2 am :6,/1 found:5,/2","Was :5,/1 blind, :1/2 but :3/.5 ~:1/.5 now :3/2 I :2/1 see:1/5"],
+ch:"1 1 4 1 1 1 5 5 1 1 4 1 1 5 1 1",cb:3},
+{id:'auld',t:'Auld Lang Syne',by:'Robert Burns 詞',root:65,bpm:88,bar:4,pick:1,ph:[
+"Should :5,/1 auld :1/1.5 ac:1/.5 quain:1/1 tance :3/1 be :2/1.5 for:1/.5 got,:2/1","And :3/1 ne:1/1.5 ver :1/.5 brought :3/1 to :5/1 mind?:6/3",
+"Should :6/1 auld :5/1.5 ac:3/.5 quain:3/1 tance :1/1 be :2/1.5 for:1/.5 got,:2/1","And :3/1 days :1/1.5 of :6,/.5 auld :6,/1 lang :5,/1 syne?:1/3"],
+ch:"1 1 5 5 1 1 4 4 1 1 5 5 4 5 1 1",cb:2}];
+/* 熱門歌：a 伴奏版、b 原唱版的 YouTube 影片編號；想增減歌曲改這裡就好 */
+const HOT=[['晴天','周杰倫','8hzYx11T34I','DYptgVvkVLQ'],['後來','劉若英','b_6ZJOzXNjw','t0igPuDjYUE'],['小幸運','田馥甄','htOpOJ3jv-4','Kg-mW8SyNVg'],['家後','江蕙','iOww9kdfnQk','KAntP2xs8FE'],['朋友','周華健','XKo8o_1iKD8','6lbPgfKK7m4'],['倔強','五月天','R2s-H_crYkc']].map(([t,by,a,b])=>({id:'h'+a,kind:'yt',hot:1,t,by,a,b,mv:!b,off:0,notes:[],phrases:[],hasL:false}));
+const DEG=[0,0,2,4,5,7,9,11];
+function layout(s,key=0,rate=1){const b=60/s.bpm/rate;let t=s.bar*b*(s.pick?1:1)+(s.pick?(s.bar-s.pick)*b:0);const t0=t,notes=[],phrases=[];
+ s.ph.forEach((str,pi)=>{const p={i:pi,start:t,sy:[],n0:notes.length};
+  for(const m of str.matchAll(/([^:]+):([1-7])([,']?)\/([\d.]+)\s?/g)){const d=+m[4]*b,mid=s.root+key+DEG[m[2]]+(m[3]==="'"?12:m[3]?-12:0);
+   if(m[1]==='~')p.sy.at(-1).e=t+d;else p.sy.push({x:m[1],s:t,e:t+d});
+   notes.push({s:t,e:t+d,m:mid,x:m[1]==='~'?p.sy.at(-1).x.trim():m[1].trim(),p:pi,b:+m[4]});t+=d}
+  p.end=t;p.n1=notes.length;p.text=p.sy.map(y=>y.x).join('');phrases.push(p)});
+ return{notes,phrases,t0,b,dur:t+1.2}}
+
+/* ---------- 音訊 ---------- */
+let ctx;const AC=()=>{ctx??=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();return ctx};
+const hz=m=>440*2**((m-69)/12);
+function voice(oc,notes,phrases,bend){const o=oc.createOscillator(),v=oc.createOscillator(),vg=oc.createGain(),env=oc.createGain(),out=oc.createGain();
+ o.type='sawtooth';v.frequency.value=5.4;v.connect(vg);vg.connect(o.detune);env.gain.value=0;vg.gain.value=0;
+ for(const[f,q,g]of[[650,5,1],[1080,7,.55],[2600,8,.22]]){const bp=oc.createBiquadFilter(),gg=oc.createGain();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;gg.gain.value=g;o.connect(bp);bp.connect(gg);gg.connect(env)}
+ const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;const lg=oc.createGain();lg.gain.value=.4;o.connect(lp);lp.connect(lg);lg.connect(env);env.connect(out);out.connect(oc.destination);out.gain.value=.9;
+ notes.forEach((n,i)=>{const e=bend?bend(n,i):{},s=Math.max(0,n.s+(e.late||0)),end=n.e+(e.late||0)-(e.cut||0),f=hz(n.m+(e.c||0)/100),lv=.55*(e.g??1)*(n.b>=2?1.1:1);
+  o.frequency.setTargetAtTime(f,s,.012);if(e.drop){o.frequency.setValueAtTime(f,s+.15);o.frequency.linearRampToValueAtTime(f*2**(e.drop/1200),end)}
+  env.gain.setTargetAtTime(lv*.5,s,.02);if(!e.flat)env.gain.setTargetAtTime(lv,s+.12,.15);
+  vg.gain.setValueAtTime(0,s);if(n.b>=2&&!e.flat)vg.gain.linearRampToValueAtTime(32,Math.min(end,s+.8));
+  env.gain.setTargetAtTime(phrases.some(p=>p.n1-1===i)||e.cut?0:lv*.35,end-.07,.03)});o.start();v.start()}
+async function render(s,L,key,what,bend){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new O(1,Math.ceil(L.dur*44100),44100);
+ if(what==='voice')voice(oc,L.notes,L.phrases,bend);else{
+  const pl=(m,t,d,g,ty='triangle')=>{const o=oc.createOscillator(),a=oc.createGain();o.type=ty;o.frequency.value=hz(m);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.008);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a);a.connect(oc.destination);o.start(t);o.stop(t+d+.02)};
+  const cnt=Math.round(L.t0/L.b);for(let i=0;i<cnt;i++)pl(i%s.bar?84:91,i*L.b,.09,.25,'square');
+  const T=L.t0+s.pick*L.b;s.ch.split(' ').forEach((d,i)=>{const r=s.root+key+DEG[d]-(DEG[d]>6?12:0),t=T+i*s.cb*L.b,ch=[0,d=='6'?3:4,7,12];pl(r-24,t,L.b*s.cb*1.1,.34);
+   for(let k=0;k<s.cb*2;k++)pl(r-12+ch[[0,2,3,2,1,2][k%6]]+(k?0:12),t+k*L.b/2,1.1,.12);ch.slice(0,3).forEach(c=>pl(r+c-12,t,L.b*s.cb,.05,'sine'))})}
+ return oc.startRendering()}
+async function build(s,key=0,rate=1){if(s.kind)return{...s,rate:1};const L=layout(s,key,rate);const[inst,guide]=await Promise.all([render(s,L,key,'band'),render(s,L,key,'voice')]);return{...s,...L,key,rate,inst,guide}}
+
+/* YIN 音高偵測 */
+function pitch(x,sr){let e=0;for(let i=0;i<x.length;i++)e+=x[i]*x[i];const r=Math.sqrt(e/x.length);if(r<.006)return{m:null,r};
+ const k=Math.max(1,Math.round(sr/24000)),n=Math.floor(x.length/k),y=new Float32Array(n),fs=sr/k;for(let i=0;i<n;i++){let a=0;for(let j=0;j<k;j++)a+=x[i*k+j];y[i]=a/k}
+ const mx=Math.min(Math.floor(fs/75),n>>1),W=n-mx,mn=Math.floor(fs/1100),d=new Float32Array(mx+1);let c=0,best=-1;d[0]=1;
+ for(let t=1;t<=mx;t++){let q=0;for(let i=0;i<W;i++){const z=y[i]-y[i+t];q+=z*z}c+=q;d[t]=c?q*t/c:1}
+ for(let t=mn;t<mx;t++)if(d[t]<.16){while(t+1<mx&&d[t+1]<d[t])t++;best=t;break}
+ if(best<0){let v=.28;for(let t=mn;t<mx;t++)if(d[t]<v){v=d[t];best=t}}
+ if(best<1)return{m:null,r};const a=d[best-1],b=d[best],g=d[best+1]??b,den=a-2*b+g,f=fs/(best+(den?clamp((a-g)/(2*den),-1,1):0));return{m:69+12*Math.log2(f/440),r}}
+async function track(buf,data=buf.getChannelData(0),prog){const sr=buf.sampleRate,N=Math.round(sr*.043),out=[],hop=.02;let k=0;
+ for(let t=0;t*sr+N<data.length;t+=hop){const p=pitch(data.subarray(Math.round(t*sr),Math.round(t*sr)+N),sr);out.push({t:t+.0215,...p});if(++k%400===0){prog?.(t/buf.duration);await new Promise(r=>setTimeout(r))}}return out}
+
+/* 由純人聲抓旋律 */
+function melody(tr){const S=tr.map((s,i)=>{const w=tr.slice(Math.max(0,i-3),i+4).filter(q=>q.m!=null).map(q=>q.m);return{t:s.t,m:s.m!=null&&w.length>3?med(w):null}}),notes=[];let c=null;
+ const end=()=>{if(c&&c.e-c.s>=.1)notes.push({s:c.s,e:c.e,m:med(c.v),x:'',b:(c.e-c.s)*1.5});c=null};
+ for(const s of S){if(s.m==null){if(c&&s.t-c.e>.08)end();continue}if(c&&Math.abs(s.m-med(c.v.slice(-25)))>.7){if(++c.o>3){end()}else continue}
+  if(!c)c={s:s.t-.02,v:[],o:0};else c.o=0;c.v.push(s.m);c.e=s.t+.02}end();return notes}
+function lrc(txt,dur){const a=[];for(const l of (txt||'').split('\n')){const x=l.replace(/\[[^\]]*\]/g,'').trim();for(const m of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))if(x)a.push({start:+m[1]*60+ +m[2],text:x})}
+ a.sort((p,q)=>p.start-q.start);return a.map((p,i)=>{const end=Math.min(a[i+1]?.start??Infinity,p.start+9,dur||Infinity);return{...p,i,end,sy:[{x:p.text,s:p.start,e:end-.2}]}})}
+function group(notes,ph){if(ph.length){notes=notes.filter(n=>{const p=ph.find(p=>n.s>=p.start-.4&&n.s<p.end-.1);if(p)n.p=p.i;return p})}
+ else{notes.forEach((n,i)=>{const p=ph.at(-1);if(!p||n.s-notes[i-1].e>.55||n.e-p.start>9)ph.push({i:ph.length,start:n.s,end:n.e,sy:[],text:''});n.p=ph.length-1;ph.at(-1).end=n.e})}
+ ph.forEach(p=>{p.n0=notes.findIndex(n=>n.p===p.i);p.n1=p.n0<0?0:notes.findLastIndex(n=>n.p===p.i)+1;if(p.n0<0)p.n0=0});return{notes,phrases:ph}}
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),pname=p=>p.text||`第 ${p.i+1} 句（${mmss(p.start)}）`;
+
+/* ---------- 評分 ---------- */
+function evalP(song,p,S,tune=0){const ns=(song.notes||[]).slice(p.n0,p.n1),R={i:p.i,find:[]},sec=1/(song.rate||1);
+ const inn=S.filter(s=>s.t>=p.start-.35&&s.t<=p.end+.35),v=inn.filter(s=>s.m!=null);
+ let holds=[];
+ if(ns.length){const all=[],cov=[];let on=[];R.n=[];
+  ns.forEach((n,i)=>{const w=v.filter(s=>s.t>=n.s+Math.min(.1,(n.e-n.s)*.25)&&s.t<=n.e-.02),d=w.map(s=>fold(s.m,n.m));cov.push([w.length*.022>=(n.e-n.s)*.35,n.e-n.s]);
+   if(d.length>2){const c=med(d);R.n.push({n,c});all.push(...d);if(n.b>=1.8&&n.e-n.s>.7)holds.push({n,w,d})}
+   const jump=!i||Math.abs(n.m-ns[i-1].m)>1.5||n.s-ns[i-1].e>.1;
+   if(jump){const q=v.filter(s=>s.t>n.s-.3&&s.t<n.s+.45);for(let k=0;k<q.length-2;k++)if([0,1,2].every(j=>Math.abs(fold(q[k+j].m,n.m))<90)&&!(k===0&&q[0].t<n.s-.26&&i)){on.push(q[k].t-n.s);break}}});
+  R.cov=cov.filter(c=>c[0]).reduce((a,c)=>a+c[1],0)/cov.reduce((a,c)=>a+c[1],0);
+  const err=avg(all.map(c=>Math.min(200,Math.abs(c))));R.pitch=all.length?clamp(112-err*.75,0,100):0;R.bias=med(all);
+  R.off=on.length?med(on):null;R.time=on.length?clamp(100-Math.max(0,avg(on.map(o=>Math.abs(o)))*1000-60)*.33,0,100):null
+ }else{const st=v.filter((s,i)=>i>1&&i<v.length-2&&Math.abs(v[i+2].m-v[i-2].m)<.5&&v[i+2].t-v[i-2].t<.25),d=st.map(s=>{const q=s.m-tune;return(q-Math.round(q))*100});
+  R.cov=clamp(v.length*.024/Math.max(.5,p.end-p.start)*1.6,0,1);R.pitch=d.length>5?clamp(118-avg(d.map(Math.abs))*3,0,100):0;
+  if(song.hasL){const f=v.find((s,i)=>v[i+3]&&v[i+3].t-s.t<.2);R.off=f?f.t-p.start:null;R.time=f?clamp(100-Math.max(0,Math.abs(R.off)*1000-120)*.25,0,100):null}else R.time=R.off=null;
+  let g=[];for(let i=0;i<=st.length;i++){if(i<st.length&&(!g.length||(st[i].t-g.at(-1).t<.09&&Math.abs(st[i].m-med(g.map(x=>x.m)))<.8)))g.push(st[i]);else{if(g.length&&g.at(-1).t-g[0].t>.8){const c=med(g.map(x=>x.m));holds.push({w:g,d:g.map(x=>(x.m-c)*100),n:{s:g[0].t,e:g.at(-1).t,x:''}})}g=st[i]?[st[i]]:[]}}}
+ // 情感表現：音量起伏、長音穩定與撐滿、抖音
+ const db=v.map(s=>20*Math.log10(s.r+1e-5));R.dyn=db.length>8?pct(db,.92)-pct(db,.25):0;R.hold=[];
+ for(const h of holds){const n=h.d.length,a=avg(h.d.slice(0,Math.max(2,n*.4|0))),z=avg(h.d.slice(-Math.max(2,n*.25|0)));const len=(h.w.at(-1).t-h.n.s)/(h.n.e-h.n.s),sm=h.d.map((_,i)=>avg(h.d.slice(Math.max(0,i-5),i+6))),r=h.d.map((x,i)=>x-sm[i]);
+  let zc=0;for(let i=1;i<n;i++)if(r[i]*r[i-1]<0)zc++;const f=zc/2/Math.max(.2,h.w.at(-1).t-h.w[0].t),amp=pct(r.map(Math.abs),.8);R.hold.push({n:h.n,drift:z-a,len,wob:Math.sqrt(avg(sm.map(x=>(x-avg(sm))**2))),vib:f>3.8&&f<8&&amp>8})}
+ let ex=55+clamp((R.dyn-4)*4.5,-15,30);if(R.hold.length)ex+=avg(R.hold.map(h=>15-Math.min(15,Math.abs(h.drift)*.25)-Math.max(0,.8-h.len)*40+(h.vib?8:0)));else ex+=8;R.expr=v.length>5?clamp(ex,0,100):0;
+ if(R.cov<.3){R.sum=Math.round(R.cov*60);R.miss=true;R.kind='漏唱';R.find.push(['沒跟上','這句大部分沒有收到歌聲。先開完整導唱聽一次，再自己進。']);return R}
+ const pr=[[R.pitch,.5],[R.time,.25],[R.expr,.25]].filter(x=>x[0]!=null);R.sum=Math.round(pr.reduce((a,x)=>a+x[0]*x[1],0)/pr.reduce((a,x)=>a+x[1],0)*(.6+.4*clamp(R.cov/.8,0,1)));
+ // 說明
+ const wo=n=>n.x?`「${esc(n.x)}」`:`${mmss(n.s)} 那個音`;
+ if(R.pitch<82){if(R.n){const w=[...R.n].sort((a,b)=>Math.abs(b.c)-Math.abs(a.c))[0],hi=Math.max(...ns.map(n=>n.m)),dir=w.c<0?'低':'高';
+   R.find.push(['音準',`${wo(w.n)}唱${dir}了約 ${Math.round(Math.abs(w.c))} 音分（100 音分是半音）${Math.abs(R.bias)>35?`，整句也偏${R.bias<0?'低':'高'}`:''}。`+(w.c<0&&w.n.m>=hi-1?'這是全句的高音：前一個字先吸飽氣，用「嗚」滑上去找到位置，再換回歌詞。':w.c<0?'先開導唱，用哼的把這個音對準，再加上歌詞。':'放鬆喉嚨、音量收一點，先聽導唱再輕輕貼上去。')])}
+  else R.find.push(['音準','停留的音常落在兩個半音之間。放慢，用「啦」逐字唱穩再加歌詞。'])}
+ if(R.time!=null&&R.time<80){const ms=Math.round(Math.abs(R.off)*1000);R.find.push(['拍子',ms>40?`進拍平均${R.off>0?'慢':'快'}了 ${ms} 毫秒。`+(R.off>0?'提早半拍吸氣，字頭要落在拍點上。':'吸氣後等到拍點再出聲，可以用腳輕輕打拍。'):'有的字搶、有的字拖。先不唱，跟著伴奏把歌詞按節奏唸兩遍。'])}
+ const bad=R.hold.find(h=>Math.abs(h.drift)>28),sh=R.hold.find(h=>h.len<.7);
+ if(bad)R.find.push(['長音',`${wo(bad.n)}尾音往${bad.drift<0?'下掉':'上飄'}約 ${Math.round(Math.abs(bad.drift))} 音分。${bad.drift<0?'尾巴通常是氣不夠，肚子持續出力，把氣留到最後。':'越唱越用力時容易往上飄，後段保持同樣力度。'}`]);
+ else if(sh)R.find.push(['長音',`${wo(sh.n)}只撐了約 ${Math.round(sh.len*100)}% 的長度。句子前先換氣，把尾音唱滿。`]);
+ if(R.expr<72&&R.dyn<8)R.find.push(['情感',`整句音量幾乎一樣（起伏約 ${R.dyn.toFixed(0)} dB）。選一個最想強調的字唱重，句首輕、往那個字漸強。`]);
+ const ds=[['音準',R.pitch],['拍子',R.time??101],['情感',R.expr+8]].sort((a,b)=>a[1]-b[1]);R.kind=ds[0][0];
+ if(!R.find.length)R.find.push([R.sum>=80?'很穩':'可以更好',R.sum>=80?'這句音準和拍子都到位，保持這個感覺。':`最弱的是${R.kind}。開輕聲導唱再唱一次，對照上圖的線。`]);return R}
+function evalAll(song,S){let ph=song.phrases;if(!ph?.length){ph=[];const v=S.filter(s=>s.m!=null);for(const s of v){const p=ph.at(-1);if(!p||s.t-p.end>.6||s.t-p.start>10)ph.push({i:ph.length,start:s.t,end:s.t,sy:[],text:''});else p.end=s.t}ph=ph.filter(p=>p.end-p.start>.6);ph.forEach((p,i)=>{p.i=i;p.n0=p.n1=0});}
+ const st=S.filter(s=>s.m!=null);let tune=0;if(!song.notes?.length&&st.length){let x=0,y=0;st.forEach(s=>{x+=Math.cos(s.m*2*Math.PI);y+=Math.sin(s.m*2*Math.PI)});tune=Math.atan2(y,x)/2/Math.PI}
+ const last=S.at(-1)?.t??0,res=ph.filter(p=>p.start<last-.3&&(song.phrases?.length?true:true)).map(p=>evalP(song,p,S,tune));
+ const g=k=>{const a=res.filter(r=>!r.miss&&r[k]!=null).map(r=>r[k]);return a.length?Math.round(avg(a)):null},offs=res.filter(r=>r.off!=null).map(r=>r.off);
+ return{ph,res,tune,pitch:g('pitch'),time:g('time'),expr:g('expr'),total:res.length?Math.round(avg(res.map(r=>r.sum))):0,lag:offs.length>=3&&Math.abs(med(offs))>.11&&avg(offs.map(o=>Math.abs(o-med(offs))))<.07?med(offs):0}}
+
+/* ---------- 播放：伴奏與導唱兩軌同時跑，切換只改音量 ---------- */
+const LV=[0,.28,1];let guide=load('g',1),cur=null;
+class BufP{constructor(s){this.s=s;this.on=false}
+ play(from=0,to=this.s.inst.duration,g=guide){AC();this.a=ctx.createBufferSource();this.b=this.s.guide?ctx.createBufferSource():null;this.ga=ctx.createGain();this.gb=ctx.createGain();this.ga.gain.value=.75;this.gb.gain.value=LV[g];this.a.buffer=this.s.inst;this.a.connect(this.ga).connect(ctx.destination);if(this.b){this.b.buffer=this.s.guide;this.b.connect(this.gb).connect(ctx.destination)}
+  this.t0=ctx.currentTime+.12;this.from=from;this.to=to;this.a.start(this.t0,from);this.b?.start(this.t0,from);this.on=true}
+ now(){return ctx.currentTime-this.t0+this.from}set(g){this.gb?.gain.setTargetAtTime(LV[g],ctx.currentTime,.02)}
+ stop(){if(!this.on)return;this.on=false;for(const x of[this.a,this.b])try{x?.stop()}catch{}}ended(){return this.now()>=this.to}}
+let ytApi;const yt=()=>ytApi??=new Promise((ok,no)=>{if(window.YT?.Player)return ok();window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=no;document.head.append(s);setTimeout(no,9000)}).catch(e=>{ytApi=null;throw Error('yt')});
+/* 兩支影片疊在同一個大畫面，一次只播一支；切換時新的開始播了才停舊的 */
+class YtP{constructor(s){this.s=s;if(s.hot)s.off=load('off',{})[s.id]??0;this.end=false;this.last=0;this.lt=0;this.x=false}
+ async init(){await yt();const v=$('vids');v.hidden=false;v.innerHTML='<div><div id="ya"></div></div>'+(this.s.b?'<div><div id="yb"></div></div>':'');
+  const mk=(id,vid,x)=>new Promise((ok,no)=>{let up=false;const p=new YT.Player(id,{videoId:vid,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{up=true;ok(p)},onStateChange:e=>this.st(x,e.data),onError:()=>{if(!up)no(Error('ytv'));if(x)this.drop();else this.fail?.()}}})});
+  [this.a,this.b]=await Promise.all([mk('ya',this.s.a,false),this.s.b?mk('yb',this.s.b,true).catch(()=>null):null]);this.front(false)}
+ drop(){if(this.x||this.gone)return;this.gone=true;this.b=null;this.pend=null;this.front(false);this.noGuide?.()}
+ get c(){return this.x?this.b:this.a}front(x){[...$('vids').children].forEach((d,i)=>{d.style.zIndex=+(!!i===x);d.inert=!!i!==x})}
+ play(from=0,to=1e9,g=guide){this.to=to;this.end=false;this.on=true;this.x=g>0&&!!this.b;this.front(this.x);const p=this.c;p.unMute();const t=Math.max(0,from+(this.x?this.s.off:0));if(t)p.seekTo(t,true);p.playVideo()}
+ st(x,d){if(d===0&&x===this.x&&this.on)this.end=true;if(d!==1)return;const q=this.pend;
+  if(q&&q.x===x){const want=x?this.now()+this.s.off:this.now(),n=x?this.b:this.a,e=want-n.getCurrentTime();if(Math.abs(e)>.2&&q.n++<2){n.seekTo(Math.max(0,want+.15*q.n),true);return}
+   const o=this.c;clearTimeout(q.tm);this.pend=null;this.x=x;this.last=-1;n.unMute();o.mute();o.pauseVideo()}else if(x===this.x)this.started?.();else(x?this.b:this.a)?.pauseVideo()}
+ set(g){if(!this.b||!this.on)return;const x=g>0,q=this.pend;if(q){if(q.x===x)return;clearTimeout(q.tm);(q.x?this.b:this.a).pauseVideo();this.pend=null;this.front(this.x)}if(x===this.x)return;
+  const n=x?this.b:this.a;this.pend={x,n:0,tm:setTimeout(()=>{this.pend=null;this.front(this.x);this.slow?.()},7000)};n.mute();n.seekTo(Math.max(0,this.now()+(x?this.s.off:0)+.3),true);this.front(x);n.playVideo()}
+ align(){if(this.x)this.b.seekTo(Math.max(0,this.now0+this.s.off),true)}
+ now(){const c=this.c.getCurrentTime?.()||0,n=performance.now();if(c!==this.last){this.last=c;this.lt=n}return(this.playing()?c+Math.min(.35,(n-this.lt)/1000):c)-(this.x?this.s.off:0)}
+ playing(){return this.c.getPlayerState?.()===1}
+ stop(){this.on=false;clearTimeout(this.pend?.tm);try{this.a?.destroy();this.b?.destroy()}catch{}$('vids').innerHTML='';$('vids').hidden=true}ended(){return this.end||this.now()>=this.to}}
+
+/* ---------- 畫面 ---------- */
+let songs=[...BUILT],user=load('yt',[]).map(s=>({...s,kind:'yt'})),files=[],hist=load('hist',[]);
+const show=id=>{for(const x of['home','sing','rev'])$(x).hidden=x!==id;scrollTo(0,0)};
+const fit=c=>{const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=w*d;c.height=h*d}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]};
+function spark(s){const L=s.kind?s:layout(s);if(!L.notes?.length)return'<svg></svg>';const n=L.notes.slice(0,40),a=n[0].s,z=n.at(-1).e,lo=Math.min(...n.map(x=>x.m)),hi=Math.max(...n.map(x=>x.m));return`<svg viewBox="0 0 92 40" aria-hidden="true">${n.map(x=>`<rect x="${(x.s-a)/(z-a)*92}" y="${35-(x.m-lo)/(hi-lo||1)*31}" width="${Math.max(1,(x.e-x.s)/(z-a)*92-1)}" height="4" rx="2" fill="#ffcb3d"/>`).join('')}</svg>`}
+function home(){show('home');songs=[...files,...user,...HOT,...BUILT];const li=songs.map((s,i)=>{const h=hist.filter(x=>x.id===s.id);return`<div class="song"><div><b>${esc(s.t)}</b><span class="dim">${s.kind==='yt'?(s.hot?esc(s.by)+'，':'YouTube，')+(s.b?'可切換導唱':s.mv?'跟原唱 MTV 唱':'只有伴奏'):s.kind?'我的音檔':esc(s.by)}${h.length?`，最佳 ${Math.max(...h.map(x=>x.total))} 分`:''}</span>${s.kind&&!s.hot?`<br><button data-del="${i}" style="background:none;padding:0;color:var(--dim);font-weight:400;font-size:14px;text-decoration:underline">從歌單移除</button>`:''}</div>${s.kind==='yt'?`<img src="https://i.ytimg.com/vi/${esc(s.a)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:spark(s)}<button class="go" data-s="${i}" aria-label="唱 ${esc(s.t)}">開唱</button></div>`}),nb=songs.length-BUILT.length;$('songs').innerHTML=li.slice(0,nb).join('');$('songs2').innerHTML=li.slice(nb).join('');$('hotNo').hidden=!inClaude;
+ $('hSec').hidden=!hist.length;$('hist').innerHTML=hist.slice(-6).reverse().map(h=>`<div class="hist"><span>${esc(h.t)}</span><b>${h.total}</b><span class="dim">${esc(h.d)}　音準 ${h.pitch??'–'}　拍子 ${h.time??'–'}　情感 ${h.expr??'–'}</span></div>`).join('');hero()}
+function hero(){const[g,w,h]=fit($('heroC'));const L=layout(BUILT[0]),n=L.notes,a=n[0].s,z=n[Math.min(n.length-1,w<600?13:30)].e,X=t=>(t-a)/(z-a)*(w+20)-10,Y=m=>h-22-(m-61)/13*(h-50);
+ for(const q of n){if(q.s>z)break;g.fillStyle='#ffcb3d';g.beginPath();g.roundRect(X(q.s),Y(q.m)-8,X(q.e)-X(q.s)-3,16,8);g.fill()}
+ g.lineWidth=4;g.lineCap='round';let pv=null;for(let t=a;t<z*.72;t+=.03){const q=n.find(q=>t>=q.s&&t<q.e);if(!q)continue;const bad=q.p===1&&q.b<2,m=q.m+(bad?-1.1:0)+Math.sin(t*34)*.18+Math.max(0,.12-(t-q.s))*-6,x=X(t),y=Y(m);if(pv){g.strokeStyle=bad?'#ff8a5c':'#6fe3b4';g.beginPath();g.moveTo(...pv);g.lineTo(x,y);g.stroke()}pv=[x,y]}}
+function lane(song,S,t,o={}){const c=o.c||$('laneC'),[g,w,h]=fit(c),span=o.span||(w<600?5:8),x0=o.x0??t-span*.3,X=q=>(q-x0)/span*w,ns=(song.notes||[]).filter(n=>n.e>x0&&n.s<x0+span);let lo,hi;const pool=o.c?ns:song.notes||[];
+ if(pool.length){lo=Math.min(...pool.map(n=>n.m))-3;hi=Math.max(...pool.map(n=>n.m))+3}else{const r=S.filter(s=>s.m!=null&&s.t>x0-4&&s.t<x0+span).map(s=>s.m),c=r.length?med(r):60;lo=c-8;hi=c+8}
+ const top=o.c?14:36,Y=m=>h-14-(m-lo)/(hi-lo)*(h-14-top);g.lineWidth=1;g.strokeStyle='#ffffff14';for(let m=Math.ceil(lo);m<hi;m+=pool.length?2:1){g.beginPath();g.moveTo(0,Y(m));g.lineTo(w,Y(m));g.stroke()}
+ const H=Math.max(9,Math.min(20,(h-50)/(hi-lo)*1.15));g.font='700 15px "Noto Sans TC",sans-serif';let lx='';for(const n of ns){g.fillStyle=o.c||guide>0?'#ffcb3d':'#a9763f';g.beginPath();g.roundRect(X(n.s),Y(n.m)-H/2,Math.max(4,X(n.e)-X(n.s)-2),H,H/2);g.fill();if(n.x&&n.x!==lx){g.fillStyle='#fff3e6';g.fillText(n.x,X(n.s)+2,Y(n.m)-H/2-5)}lx=n.x}
+ let pv=null;g.lineWidth=4;g.lineCap='round';for(const s of S){if(s.t<x0||s.t>x0+span)continue;if(s.m==null){pv=null;continue}let m=s.m,ok=true;const n=ns.find(n=>s.t>=n.s-.05&&s.t<n.e+.05);if(n){const d=fold(m,n.m);m=n.m+d/100;ok=Math.abs(d)<50}else if(pool.length){if(!o.c)continue;const q=pv?.m??(lo+hi)/2;m+=12*Math.round((q-m)/12)}else{const d=m-(o.tune||0);ok=Math.abs(d-Math.round(d))<.3}
+  const p={x:X(s.t),y:Y(m),t:s.t,m};if(pv&&p.t-pv.t<.12&&Math.abs(p.m-pv.m)<5){g.strokeStyle=ok?'#6fe3b4':'#ff8a5c';g.beginPath();g.moveTo(pv.x,pv.y);g.lineTo(p.x,p.y);g.stroke()}pv=p}
+ if(!o.c){g.fillStyle='#fff';g.fillRect(X(t)-1,30,2,h-30)}}
+
+/* ---------- 唱歌流程 ---------- */
+let P=null,mic=null,ses=0,take=null;
+async function openMic(){if(!navigator.mediaDevices?.getUserMedia)throw Error('no');const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!cfg.phones,noiseSuppression:false,autoGainControl:false}});AC();const an=ctx.createAnalyser();an.fftSize=2048;const src=ctx.createMediaStreamSource(st);src.connect(an);return{st,an,src,b:new Float32Array(2048)}}
+function closeMic(){if(mic){mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null}}
+const lat=()=>.055+(ctx.outputLatency||ctx.baseLatency||.02)+cfg.lat/1000;
+function setG(g,keep){guide=g;if(!keep)save('g',g);P?.on&&P.set(g);paintG(g)}
+function paintG(g){document.querySelectorAll('#gd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===g))}
+async function sing(base,opt={}){const id=++ses;AC();P?.stop();closeMic();show('sing');$('ly').hidden=false;$('l1').textContent='準備中…';$('l2').textContent='';$('say').textContent='';$('sT').textContent=base.t+(opt.i!=null?'，單句重練':'');lane({notes:[]},[],0);
+ const isY=base.kind==='yt',key=opt.key??base.key??load('key-'+base.id,0);$('key').style.display=base.kind||opt.i!=null?'none':'';$('kV').textContent=key?`${key>0?'升':'降'} ${Math.abs(key)}`:'原調';
+ const can=isY?!!base.b:base.kind?!!base.guide:true;document.querySelectorAll('#gd button').forEach(b=>{b.disabled=!can;if(isY&&b.dataset.g==='1')b.hidden=true;else b.hidden=false});$('gd').style.gridTemplateColumns=isY?'1fr 1fr':'';$('nud').hidden=!(isY&&base.b);if(isY&&guide===1)guide=2;if(!can)guide=0;paintG(guide);
+ let micMsg='';try{mic=await openMic()}catch(e){micMsg=e.name==='NotFoundError'?'找不到麥克風，這次只播放、不評分':inClaude?'這裡無法使用麥克風，請用電腦或手機瀏覽器開啟；現在只播放、不評分':'麥克風未開啟，這次只播放、不評分'}
+ if(id!==ses)return closeMic();let song;try{song=opt.i!=null&&opt.rate===1&&take?.song.rate===1?take.song:await build(base,key,opt.rate||1);if(isY){P=new YtP(song);await P.init()}else P=new BufP(song)}catch(e){if(id!==ses)return;closeMic();P=null;$('l1').textContent=e.message==='ytv'?'這支影片不允許在外部播放':'這裡無法載入 YouTube';$('l2').textContent=e.message==='ytv'?'請換另一個版本的連結':'請用完整版開啟';return}
+ if(id!==ses)return closeMic();
+ const S=[],lastW=new Set((hist.filter(h=>h.id===base.id).at(-1)?.weak)||[]);$('aL').style.visibility=can&&lastW.size&&opt.i==null?'':'hidden';
+ const ph=song.phrases||[],pp=opt.i!=null?(ph[opt.i]||take.ev.ph[opt.i]):null,from=pp?Math.max(0,pp.start-2.4/(song.rate||1)):0,to=pp?pp.end+.7:undefined;
+ let rec=null,chunks=[],r0=0,li,sg,dur;if(mic&&window.MediaRecorder)try{rec=new MediaRecorder(mic.st);rec.ondataavailable=e=>chunks.push(e.data)}catch{rec=null}
+ $('say').textContent=micMsg;$('sE').textContent=pp?'結束重練':'看複盤';P.play(from,to,guide);const go=()=>{if(rec&&rec.state==='inactive'){r0=P.now();rec.start()}};if(isY){P.started=go;P.noGuide=()=>{setG(0,1);document.querySelectorAll('#gd button').forEach(b=>b.disabled=true);$('say').textContent='原唱影片不能在這裡播放，這次只有伴奏'};P.slow=()=>{paintG(P.x?guide||2:0);guide=P.x?2:0;sg=guide;$('say').textContent='影片還沒載入好，再按一次試試'};P.fail=()=>{stopSing();$('vids').hidden=true;$('l1').textContent='這支影片不允許在外部播放';$('l2').textContent='回歌單換另一個版本';$('ly').hidden=false}}else go();
+ $('ly').hidden=isY&&!ph.length;if(isY&&P.gone)P.noGuide();
+ li=-2;sg=guide;dur=isY?0:song.inst.duration;
+ const smp=setInterval(()=>{if(!mic||!P.on)return;const t=P.now();if(isY&&!P.playing())return;mic.an.getFloatTimeDomainData(mic.b);S.push({t:t-lat(),...pitch(mic.b,ctx.sampleRate)})},22);
+ const frame=()=>{if(id!==ses)return;const t=P.now();lane(song,S,t);const k=ph.findIndex(p=>t<p.end+.15);
+  if(k!==li){li=k;const ln=(e,p)=>e.innerHTML=(p?.sy||[]).map(y=>`<span>${esc(y.x)}</span>`).join('');ln($('l1'),ph[k]);ln($('l2'),pp?null:ph[k+1]);if(!ph.length)$('l1').textContent=isY?'跟著影片唱':'跟著音樂唱';else if(k>=0&&!ph[k].sy.length)$('l1').textContent=pname(ph[k])}
+  const p=ph[k];if(p?.sy.length)[...$('l1').children].forEach((e,i)=>{const y=p.sy[i];e.style.setProperty('--p',clamp((t-y.s)/(y.e-y.s),0,1)*100+'%')});
+  const want=cfg.auto&&can&&!pp&&lastW.has(k)&&t>(p?.start??0)-1&&guide===0?(isY?2:1):guide;if(want!==sg){sg=want;P.set(want);paintG(want)}
+  if(isY)dur=P.a.getDuration?.()||0;$('prog').firstChild.style.width=(pp?clamp((t-from)/(to-from),0,1):dur?t/dur:0)*100+'%';
+  if(P.ended())return finish();requestAnimationFrame(frame)};
+ const finish=async()=>{if(id!==ses)return;ses++;clearInterval(smp);const L=lat();let buf=null;P.stop();
+  if(rec&&rec.state!=='inactive'){await new Promise(r=>{rec.onstop=r;rec.stop()});try{buf=await ctx.decodeAudioData(await new Blob(chunks,{type:rec.mimeType}).arrayBuffer())}catch{}}
+  const had=!!mic;closeMic();const nv=S.filter(s=>s.m!=null).length;
+  if(!had||nv<15){if(pp&&take)return review(pp.i,had?'沒有收到歌聲，再試一次。':micMsg);home();return toast(had?'沒有收到足夠的歌聲，這次不評分。靠近麥克風再試一次。':micMsg)}
+  const tk={buf,r0:r0-L,S,song};if(pp){const old=take.ev.res[pp.i],r=evalP(song,song.phrases?.[pp.i]||pp,S,take.ev.tune);take.ev.res[pp.i]=r;take.over[pp.i]=tk;const d=r.sum-old.sum;review(pp.i,`這句 ${old.sum} → ${r.sum} 分，`+(d>0?`進步 ${d} 分`:d<0?'這次沒有更好，先聽導唱再試':'和上次一樣'))}
+  else{take={base,song,...tk,over:{},ev:evalAll(song,S)};record();review()}};
+ stopSing=()=>{ses++;clearInterval(smp);try{rec?.state!=='inactive'&&rec?.stop()}catch{}P?.stop();closeMic()};endSing=finish;requestAnimationFrame(frame)}
+let stopSing=()=>{ses++;P?.stop();closeMic()},endSing=()=>{};
+const needs=r=>r.sum<80||r.pitch<75||(r.time??99)<65||r.expr<60;
+const order=ev=>ev.res.map((r,i)=>i).sort((a,b)=>ev.res[a].sum-ev.res[b].sum);
+function record(){const e=take.ev;hist.push({id:take.base.id,t:take.base.t,d:new Date().toLocaleDateString('zh-TW'),total:e.total,pitch:e.pitch,time:e.time,expr:e.expr,weak:order(e).filter(i=>needs(e.res[i])).slice(0,3)});hist=hist.slice(-60);save('hist',hist)}
+function toast(m){const n=document.createElement('p');n.className='note';n.setAttribute('role','alert');n.style.margin='0 0 12px';n.textContent=m;$('songs').before(n);setTimeout(()=>n.remove(),12000)}
+
+/* ---------- 複盤 ---------- */
+let sel=0,top3=[];const col=s=>s>=80?'var(--ok)':s>=62?'var(--guide)':'var(--off)';
+function review(i,msg=''){const e=take.ev;show('rev');$('rT').textContent=take.base.t+(take.demo?'（示範）':'');$('tot').textContent=e.total;
+ $('ms').innerHTML=[['音準',e.pitch],['拍子',e.time],['情感表現',e.expr]].map(([n,v])=>`<div class="m"><span>${n}</span><i style="--w:${v??0}%;--c:${col(v??0)}"></i><b>${v??'–'}</b></div>`).join('');
+ $('rN').textContent='情感表現是用音量起伏、長音和抖音推估，僅供參考。'+(take.song.notes?.length?'':'這首沒有標準旋律，音準只看每個音是否唱在音上，不能判斷有沒有唱對旋律。')+(!take.song.notes?.length&&!take.song.hasL?'沒有時間歌詞，所以不評拍子。':'');
+ $('fix').innerHTML='';if(e.lag&&!take.demo){$('fix').innerHTML=`<p class="note" style="margin-top:12px">幾乎每句都${e.lag>0?'慢':'快'}約 ${Math.abs(Math.round(e.lag*1000))} 毫秒，可能是耳機或喇叭延遲，不一定是你唱的。<br><button id="fx" style="margin-top:8px">下次自動扣掉</button></p>`;$('fx').onclick=()=>{cfg.lat=clamp(Math.round((cfg.lat+e.lag*1000)/10)*10,-100,400);save('cfg',cfg);setUI();$('fx').textContent='已套用，下次唱生效';$('fx').disabled=true}}
+ if(i==null)top3=order(e).filter(k=>needs(e.res[k])).slice(0,3);$('wH').textContent=!e.res.length?'沒有可分析的句子':top3.length?`先練這 ${top3.length} 句`:'每一句都到位';
+ $('strip').innerHTML=e.res.map((r,k)=>`<button data-i="${k}" aria-label="${esc(pname(e.ph[k]))} ${r.sum} 分"><i style="height:${Math.max(6,r.sum)}%;background:${col(r.sum)}"></i></button>`).join('');
+ $('weak').innerHTML=top3.map(k=>`<button data-i="${k}">${esc(pname(e.ph[k]))}<small>第 ${k+1} 句，${e.res[k].sum} 分，弱在${e.res[k].kind}</small></button>`).join('');
+ $('det').hidden=!e.res.length;if(e.res.length)pick(i??top3[0]??0,msg);if(i!=null)$('det').scrollIntoView({block:'start'})}
+function pick(i,msg=''){sel=i;const e=take.ev,r=e.res[i],o=take.over[i]||take,p=o.song.phrases?.[i]||e.ph[i];document.querySelectorAll('#strip button,#weak button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));$('dT').textContent=pname(p);$('cmp').textContent=msg;
+ lane(o.song,o.S,0,{c:$('dC'),x0:p.start-.3,span:p.end-p.start+.6,tune:e.tune});$('find').innerHTML=r.find.map(f=>`<li><b>${f[0]}</b>　${f[1]}</li>`).join('');
+ $('bMe').disabled=!o.buf;$('bG').disabled=!take.song.inst||!take.song.guide;$('bS').hidden=!!take.base.kind}
+let one;const hush=()=>{one?.stop();one=null};
+$('bMe').onclick=()=>{hush();const o=take.over[sel]||take,p=o.song.phrases?.[sel]||take.ev.ph[sel];AC();const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=1.4;s.buffer=o.buf;s.connect(g).connect(ctx.destination);const at=Math.max(0,p.start-o.r0-.15);s.start(0,at,p.end-p.start+.5);one={stop(){try{s.stop()}catch{}}}};
+$('bG').onclick=()=>{hush();const p=take.song.phrases[sel],b=new BufP(take.song);b.play(Math.max(0,p.start-.1),0,2);const tm=setTimeout(()=>b.stop(),(p.end-p.start+.4)*1000);one={stop(){clearTimeout(tm);b.stop()}}};
+$('bR').onclick=()=>{hush();sing(take.base,{i:sel,rate:1,key:take.song.key})};$('bS').onclick=()=>{hush();sing(take.base,{i:sel,rate:.7,key:take.song.key})};
+$('rH').onclick=()=>{hush();home()};$('rA').onclick=()=>{hush();sing(take.base)};
+for(const x of['strip','weak'])$(x).onclick=e=>{const b=e.target.closest('button');if(b){hush();pick(+b.dataset.i);if(x==='weak')$('det').scrollIntoView({behavior:'smooth'})}};
+$('gd').onclick=e=>{const b=e.target.closest('button');if(b)setG(+b.dataset.g)};
+addEventListener('keydown',e=>{if($('sing').hidden||e.metaKey||e.ctrlKey)return;const b=[...document.querySelectorAll('#gd button')].filter(b=>!b.hidden&&!b.disabled);if('123'.includes(e.key)&&b[e.key-1])b[e.key-1].click();if(e.key==='g'&&b.length)setG(guide?0:2);if(e.key==='Escape')$('sX').click()});
+$('sX').onclick=()=>{stopSing();home()};$('sE').onclick=()=>endSing();
+$('nud').onclick=e=>{const n=+e.target.dataset.n;if(n&&P?.b){const at=P.now();P.s.off=Math.round((P.s.off+(n<0?.1:-.1))*10)/10;const u=user.find(x=>x.id===P.s.id);if(u){u.off=P.s.off;save('yt',user)}else save('off',{...load('off',{}),[P.s.id]:P.s.off});P.now0=at;P.align();$('say').textContent='原唱對齊：'+P.s.off+' 秒'}};
+const chKey=d=>{const s=curBase;const k=clamp(load('key-'+s.id,0)+d,-7,7);save('key-'+s.id,k);stopSing();sing(s,{key:k})};let curBase;$('kD').onclick=()=>chKey(-1);$('kU').onclick=()=>chKey(1);
+$('songs').onclick=$('songs2').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){const s=songs[b.dataset.del];user=user.filter(x=>x!==s);files=files.filter(x=>x!==s);save('yt',user);return home()}curBase=songs[b.dataset.s];sing(curBase)};
+$('demo').onclick=async()=>{const b=$('demo');b.disabled=true;b.textContent='正在產生示範…';AC();const base=curBase=BUILT[0],song=await build(base),buf=await render(base,song,0,'voice',n=>{if(n.p===1)return{c:n.b>=4?-20:-75,drop:n.b>=4?-60:0};if(n.p===4)return{late:.19};if(n.p===5)return{flat:1,g:.7,c:n.b<4?-28:0};return{c:Math.sin(n.s*9)*10}}),S=await track(buf);take={base,song,buf,r0:0,S,over:{},demo:true,ev:evalAll(song,S)};b.disabled=false;b.textContent='先看一次示範複盤';review()};
+/* ---------- 找歌：歌名／歌手建議來自 iTunes，影片來自 YouTube 官方搜尋 ---------- */
+const SITE_KEY='';/* 想讓所有人都能搜尋時，把限制過網址的金鑰放這裡 */
+const ytKey=()=>load('key','')||SITE_KEY;let qn=0,R=null,sugs=[],qt;
+const jsonp=u=>new Promise((ok,no)=>{const f='cb'+Date.now()+(Math.random()*1e4|0),e=document.createElement('script'),end=()=>{e.remove();window[f]=()=>{}};window[f]=d=>{end();ok(d)};e.onerror=()=>{end();no()};e.src=u+'&callback='+f;document.head.append(e);setTimeout(()=>{end();no()},6000)});
+const dec1=t=>new DOMParser().parseFromString(t,'text/html').documentElement.textContent;
+const isInst=t=>/伴奏|消音|無人聲|純音樂|instrumental|karaoke|卡拉|KTV|カラオケ|off ?vocal|노래방|\bMR\b/i.test(t),guideish=t=>/導唱|原唱|有人聲|with vocal/i.test(t);
+const same=t=>t.toLowerCase().replace(/[\s　]+/g,'');
+async function suggest(v){const n=++qn;sugs=[];if(v.length<1){$('sug').innerHTML='';return}const loc=songs.filter(s=>same(s.t+(s.by||'')).includes(same(v))).map(s=>({s}));let net=[];
+ const draw=()=>{if(n!==qn)return;sugs=[...loc,...net].slice(0,8);$('sug').innerHTML=sugs.map((g,i)=>`<button type="button" data-g="${i}">${esc(g.s?g.s.t:g.t)}<small>${g.s?'在你的歌單，直接開唱':esc(g.a)}</small></button>`).join('')};draw();
+ if(inClaude)return;try{const d=await jsonp('https://itunes.apple.com/search?country=TW&lang=zh_tw&media=music&entity=song&limit=20&term='+encodeURIComponent(v)),seen=new Set;net=d.results.map(x=>({t:x.trackName.replace(/\s*[(（\[].*?[)）\]]/g,'').trim(),a:x.artistName})).filter(x=>{const k=same(x.t+x.a);return x.t&&!seen.has(k)&&seen.add(k)});draw()}catch{}}
+async function api(path,o){const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams({...o,key:ytKey()})),d=await r.json();if(!r.ok)throw Error(/quota|rateLimit/i.test(JSON.stringify(d))?'quota':r.status===400||r.status===403?'key':'net');return d}
+const secs=x=>{const m=x.match(/(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)||[];return(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)};
+async function find(term,name){const n=++qn;$('sug').innerHTML='';clearTimeout(qt);const box=$('res'),alt=`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(term+' KTV 伴奏')}" target="_blank" rel="noopener" style="color:var(--guide)">先到 YouTube 找，再貼連結</a>`,say=h=>box.innerHTML=`<p class="note" style="margin-top:20px">${h}</p>`;
+ if(inClaude)return say('試用頁連不到 YouTube，搜尋和影片要在放上網站的完整版才能用。這裡可以先唱下方內建歌曲。');
+ if(!ytKey()){say(`還差一步：先設定 YouTube 搜尋金鑰（免費，一次就好）。<br><button id="goK" class="go" style="margin:10px 12px 4px 0">去設定</button>${alt}`);$('goK').onclick=()=>{$('dK').open=true;$('dK').scrollIntoView();$('kI').focus({preventScroll:true})};return}
+ say('搜尋中…');try{const C=load('sc',{}),ck=same(term);let L=C[ck]&&Date.now()-C[ck].at<6048e5?C[ck].L:null;
+  if(!L){const S=q=>api('search',{part:'snippet',type:'video',videoEmbeddable:'true',regionCode:'TW',maxResults:15,q}),[k,m]=await Promise.all([S(term+' KTV 伴奏'),S(term+' 官方 MV')]);const ids=[...new Set([...k.items,...m.items].map(x=>x.id.videoId))];if(!ids.length)L=[];else{const d=await api('videos',{part:'snippet,contentDetails,status',id:ids.join()}),by=Object.fromEntries(d.items.map(x=>[x.id,x]));
+   L=ids.map(i=>by[i]).filter(x=>x&&x.status.embeddable&&!(x.contentDetails.regionRestriction?.blocked||[]).includes('TW')&&(!x.contentDetails.regionRestriction?.allowed||x.contentDetails.regionRestriction.allowed.includes('TW'))).map(x=>({id:x.id,t:dec1(x.snippet.title),c:dec1(x.snippet.channelTitle),d:secs(x.contentDetails.duration)})).filter(x=>x.d>60&&x.d<720)}
+   C[ck]={at:Date.now(),L};for(const x of Object.keys(C).sort((a,b)=>C[b].at-C[a].at).slice(30))delete C[x];save('sc',C)}
+  if(n!==qn)return;const A=L.filter(x=>isInst(x.t)&&!guideish(x.t)),B=L.filter(x=>!A.includes(x));R={A:A.slice(0,10),B:B.slice(0,10),name:name||term,g:B[0]?.id};results()}
+ catch(e){if(n!==qn)return;say((e.message==='quota'?'今天的 YouTube 搜尋次數用完了，下午三、四點左右會重新計算。':e.message==='key'?'YouTube 不接受這組金鑰。請確認金鑰、網址限制，以及 YouTube Data API v3 已啟用。':'連不到 YouTube，請檢查網路後再試。')+'<br>'+alt)}}
+function results(){const it=(x,btn)=>`<div class="it"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><b>${esc(x.t)}</b><div class="row"><span class="dim">${mmss(x.d)}　${esc(x.c)}</span>${btn}</div></div>`,{A,B}=R;
+ $('res').innerHTML=!A.length&&!B.length?'<p class="note" style="margin-top:20px">找不到能播放的影片。換成「歌名＋歌手」再試一次。</p>':`<div class="cols"><section><h2>KTV 伴奏版</h2>${A.length?`<p class="dim">按開唱，右邊或下方選的原唱會一起帶入。</p>`:'<p class="dim">沒找到伴奏版，可以直接跟原唱 MTV 唱。</p>'}${A.map(x=>it(x,`<button class="go" data-a="${esc(x.id)}">開唱</button>`)).join('')}</section>${B.length?`<section><h2>原唱 MTV${A.length?'，當導唱':''}</h2>${B.map(x=>it(x,A.length?`<button data-b="${esc(x.id)}" aria-pressed="${R.g===x.id}">${R.g===x.id?'已選':'選這支'}</button>`:`<button class="go" data-a="${esc(x.id)}">開唱</button>`)).join('')}</section>`:''}</div><div class="row" style="margin-top:14px"><button id="rC">關閉搜尋結果</button></div>`}
+$('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='rC'){R=null;$('res').innerHTML='';return}if(b.dataset.b){R.g=R.g===b.dataset.b?null:b.dataset.b;const y=scrollY;results();scrollTo(0,y);return}
+ if(b.dataset.a){const a=b.dataset.a,g=R.A.length?R.g:null,id='y'+a;let s=user.find(x=>x.id===id);if(!s){s={id,kind:'yt',t:R.name,a,off:0,notes:[],phrases:[],hasL:false};user.unshift(s)}if(s.b!==(g||undefined)){s.b=g||undefined;s.off=0}s.t=R.name;save('yt',user);curBase=s;sing(s)}};
+$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>suggest($('q').value.trim()),450)};
+$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=sugs[b.dataset.g];if(g.s){$('sug').innerHTML='';curBase=g.s;return sing(g.s)}$('q').value=g.t+' '+g.a;find(g.a+' '+g.t,g.t+' '+g.a)};
+$('fQ').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){$('q').blur();find(v)}};
+$('kU2').textContent=location.origin+'/*';$('kI').value=load('key','');$('kS').onclick=()=>{save('key',$('kI').value.trim());$('kM').textContent=$('kI').value.trim()?'已儲存，回上方找歌':'已清除'};
+/* 加歌 */
+const vid=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/)||[])[1];
+$('fYT').onsubmit=e=>{e.preventDefault();const a=vid($('ytA').value.trim()),bt=$('ytB').value.trim(),b=vid(bt);for(const[el,bad]of[[$('ytA'),!a],[$('ytB'),bt&&!b]]){el.setCustomValidity(bad?'看不懂這個連結，請貼影片的分享網址':'');if(bad)return el.reportValidity()}
+ const l=$('ytL').value,ph=lrc(l);user.unshift({id:'y'+Date.now(),kind:'yt',t:$('ytT').value.trim(),a,b,off:+$('ytO').value||0,notes:[],phrases:ph.map(p=>({...p,n0:0,n1:0})),hasL:!!ph.length});save('yt',user);e.target.reset();home()};
+for(const x of['ytA','ytB'])$(x).oninput=e=>e.target.setCustomValidity('');$('ytT').oninput=()=>$('ytS').href='https://www.youtube.com/results?search_query='+encodeURIComponent($('ytT').value+' 伴奏 KTV');
+$('fF').onsubmit=async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button'),txt='分析並加入';b.disabled=true;b.textContent='讀取中…';try{AC();const dec=async f=>ctx.decodeAudioData(await f.arrayBuffer());let inst=await dec($('fA').files[0]),g=null,data;const mono=d=>{const x=ctx.createBuffer(1,d.length,inst.sampleRate);x.copyToChannel(d,0);return x};
+ if($('fLR').checked&&inst.numberOfChannels>1){const L=inst.getChannelData(0),R=inst.getChannelData(1),n=L.length;data=new Float32Array(n);for(let i=0;i<n;i++)data[i]=R[i]-L[i];inst=mono(L);g=mono(data)}else if($('fB').files[0]){g=await dec($('fB').files[0]);data=g.getChannelData(0)}
+ let ph=lrc($('fL').value,inst.duration),notes=[];const hasL=!!ph.length;if(g){const tr=await track(g,data,p=>b.textContent=`分析旋律 ${Math.round(p*100)}%`);notes=melody(tr)}
+ const q=group(notes,ph);files.unshift({id:'f'+$('fT').value.trim(),kind:'file',t:$('fT').value.trim(),inst,guide:g,...q,hasL});e.target.reset();home()}catch(x){b.textContent='這個檔案讀不到，換 MP3 或 WAV 試試';setTimeout(()=>b.textContent=txt,4000);b.disabled=false;return}b.textContent=txt;b.disabled=false};
+function setUI(){$('sH').checked=cfg.phones;$('sL').value=cfg.lat;$('sO').textContent=cfg.lat+' 毫秒';$('auto').checked=cfg.auto}
+$('sH').onchange=e=>{cfg.phones=e.target.checked;save('cfg',cfg)};$('sL').oninput=e=>{cfg.lat=+e.target.value;save('cfg',cfg);setUI()};$('auto').onchange=e=>{cfg.auto=e.target.checked;save('cfg',cfg)};
+$('ytNo').hidden=!inClaude;setUI();home();
+const ro=new ResizeObserver(()=>{if(!$('home').hidden)hero();if(!$('rev').hidden&&take?.ev.res.length)pick(sel,$('cmp').textContent)});ro.observe(document.body);
+window.__t={render,layout,BUILT,get take(){return take},build,evalAll,track,melody,group};
+}
+</script></body></html>
