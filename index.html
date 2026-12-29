@@ -97,9 +97,9 @@ details form{display:grid;gap:14px;padding:4px 0 22px}
 <p class="dim">有人聲時會自動抓出旋律，音準和拍子都能逐句比對。音檔只留在這台裝置，重新整理後要再選一次。</p>
 <button class="go">分析並加入</button></form></details>
 <details id="dK"><summary>YouTube 搜尋設定</summary><div style="display:grid;gap:12px;padding:4px 0 20px;max-width:640px">
-<p>搜尋用的是 YouTube 官方服務，需要一組免費的 API 金鑰，設定一次就好。</p>
+<p>一般使用不用設定。共用的搜尋次數用完時，可以改用你自己的免費 API 金鑰。</p>
 <ol style="margin:0;padding-left:1.4em"><li>到 <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" class="lk">Google Cloud</a> 登入並建立專案，按「啟用」。</li><li>到「憑證」建立 API 金鑰。</li><li>金鑰限制選「網站」，填這個網址：<b id="kU2"></b>，API 限制選 YouTube Data API v3。</li></ol>
-<label>API 金鑰（只存在這台裝置，其他人要各自設定）<input id="kI" type="password" autocomplete="off"></label><div class="row"><button class="go" id="kS">儲存</button><span id="kM" role="status"></span></div></div></details>
+<label>API 金鑰（只存在這台裝置，只有你會用到）<input id="kI" type="password" autocomplete="off"></label><div class="row"><button class="go" id="kS">儲存</button><span id="kM" role="status"></span></div></div></details>
 <details><summary>麥克風與延遲</summary><form id="fS" onsubmit="return false">
 <label class="chk"><input id="sH" type="checkbox">我戴著耳機（評分較準）</label>
 <label>延遲校正 <output id="sO"></output><input id="sL" type="range" min="-100" max="400" step="10"></label>
@@ -446,7 +446,7 @@ $('tab').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;li
 $('ql').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.up)Q.unshift(Q.splice(+b.dataset.up,1)[0]);else Q.splice(+b.dataset.x,1);queue()};
 $('qo').onclick=()=>{const o=$('ql').hidden;$('ql').hidden=!o;$('qo').setAttribute('aria-expanded',o)};$('qg').onclick=$('sN').onclick=$('rN2').onclick=next;
 $('songs').onclick=$('songs2').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.sw){const x=songs[b.dataset.sw];$('res').innerHTML='';return find(x.by+' '+x.t,x.t,x)}
+ if(b.dataset.sw){const x=songs[b.dataset.sw];$('res').innerHTML='';return find(x.t,x.t,x,x.by)}
  if(b.dataset.q){Q.push(songs[b.dataset.q].id);queue();b.textContent='已點';setTimeout(()=>b.textContent='點歌',1200);return}
  if(b.dataset.f){const id=songs[b.dataset.f].id;fav.has(id)?fav.delete(id):fav.add(id);save('fav',[...fav]);const y=scrollY;list();scrollTo(0,y);return}
 if(b.dataset.del){const s=songs[b.dataset.del];user=user.filter(x=>x!==s);files=files.filter(x=>x!==s);save('yt',user);return home()}curBase=songs[b.dataset.s];sing(curBase)};
@@ -459,9 +459,11 @@ const dec1=t=>new DOMParser().parseFromString(t,'text/html').documentElement.tex
 const isInst=t=>/伴奏|消音|無人聲|純音樂|instrumental|karaoke|卡拉|KTV|カラオケ|off ?vocal|노래방|\bMR\b/i.test(t),guideish=t=>/導唱|原唱|有人聲|with vocal/i.test(t);
 const same=t=>t.toLowerCase().replace(/[\s　]+/g,'');
 /* iTunes 查歌手、專輯、歌曲（不用金鑰）；影片等到點了那首歌才去找 */
+const FN='https://quijktrazedkauntbpns.supabase.co/functions/v1/',FULL='https://gccintw-tysen.github.io/karaoke/';
 let AR=null,shown=30,albF='';const itC={};
 const clean=t=>t.replace(/\s*[(（\[【].*?[)）\]】]/g,'').trim(),junk=/伴奏|伴唱|karaoke|卡拉|instrumental|純音樂|演奏|made famous|tribute/i;
-async function itunes(q,o=''){const k=q+o;if(itC[k])return itC[k];const d=await jsonp('https://itunes.apple.com/search?country=TW&lang=zh_tw&media=music&entity=song&term='+encodeURIComponent(q)+o);
+async function itunes(q,o=''){const k=q+o;if(itC[k])return itC[k];/* 先直接問 Apple；失敗或太慢就改由備援服務代查 */
+ let bk;const alt=()=>bk||=fetch(FN+'ktv-albums?term='+encodeURIComponent(q)+(o.includes('artistTerm')?'&artist=1':'')).then(async r=>r.ok?r.json():Promise.reject()),d=await Promise.any([jsonp('https://itunes.apple.com/search?country=TW&lang=zh_tw&media=music&entity=song&term='+encodeURIComponent(q)+o).catch(alt),new Promise((ok,no)=>setTimeout(()=>itC[k]?no():alt().then(ok,no),2500))]);
  return itC[k]=d.results.filter(x=>x.trackName&&!junk.test(x.trackName+x.artistName+(x.collectionName||''))).map(x=>({k:x.trackId,t:clean(x.trackName)||x.trackName,a:x.artistName,alb:x.collectionName||'',aid:x.collectionId,y:(x.releaseDate||'').slice(0,4),d:Math.round((x.trackTimeMillis||0)/1000),art:(x.artworkUrl100||'').replace('100x100','400x400'),g:x.primaryGenreName||''}))}
 const uniq=(l,f)=>{const s=new Set;return l.filter(x=>{const k=f(x);return!s.has(k)&&s.add(k)})};
 const songOf=x=>songs.find(s=>same(s.t)===same(x.t)&&s.by&&(same(x.a).includes(same(s.by))||same(s.by).includes(same(x.a))));
@@ -469,43 +471,44 @@ const songOf=x=>songs.find(s=>same(s.t)===same(x.t)&&s.by&&(same(x.a).includes(s
 function artist(q,l){const k=same(q),hit=l.filter(x=>same(x.a).split(/[&,、]/).some(a=>a===k||(k.length>1&&a.replace(/[a-z.\-']+/g,'')===k)||(k.length>3&&a.startsWith(k))));if(hit.length<3||hit.length<l.length*.3)return null;
  const m={};for(const x of hit){const b=m[x.aid]??={id:x.aid,t:x.alb,y:x.y,art:x.art,n:0};b.n++;if(x.y&&x.y<b.y)b.y=x.y}
  return{q,list:uniq(hit,x=>same(x.t)),all:hit,alb:uniq(Object.values(m).sort((a,b)=>b.n-a.n||b.y.localeCompare(a.y)),x=>same(clean(x.t))).slice(0,24)}}
-async function suggest(v){const n=++qn;sugs=[];if(v.length<1){$('sug').innerHTML='';AR=null;$('res').innerHTML='';return covers()}const loc=songs.filter(s=>same(s.t+(s.by||'')).includes(same(v))).map(s=>({s}));let net=[];
- const draw=()=>{if(n!==qn)return;sugs=[...loc,...net.filter(x=>!songOf(x))].slice(0,8);$('sug').innerHTML=sugs.map((g,i)=>`<button type="button" data-g="${i}">${esc(g.s?g.s.t:g.t)}<small>${g.s?'在你的歌單，直接開唱':esc(g.a)}</small></button>`).join('')};
- if(inClaude)return draw();try{const l=await itunes(v,'&limit=60');if(n!==qn)return;const a=artist(v,l);if(a){AR=a;$('sug').innerHTML='';albF='';covers();return}if(AR){AR=null;covers()}net=uniq(l,x=>same(x.t+x.a));draw()}catch{draw()}}
+async function suggest(v){const n=++qn;sugs=[];if(v.length<1){$('sug').innerHTML='';AR=null;$('res').innerHTML='';return covers()}const loc=songs.filter(s=>same(s.t+(s.by||'')).includes(same(v))).map(s=>({s}));let net=[],bad=0;
+ const draw=()=>{if(n!==qn)return;sugs=[...loc,...net.filter(x=>!songOf(x))].slice(0,8);$('sug').innerHTML=sugs.map((g,i)=>`<button type="button" data-g="${i}">${esc(g.s?g.s.t:g.t)}<small>${g.s?'在你的歌單，直接開唱':esc(g.a)}</small></button>`).join('')+(inClaude?trial(v):bad?`<p class="note">歌手和專輯資料暫時抓不到，上面只列出內建的歌。<br><button type="button" data-re="1" style="margin-top:10px">重試</button></p>`:'')};
+ if(inClaude)return draw();try{const l=await itunes(v,'&limit=60');if(n!==qn)return;const a=artist(v,l);if(a){AR=a;$('sug').innerHTML='';albF='';covers();return}if(AR){AR=null;covers()}net=uniq(l,x=>same(x.t+x.a));draw()}catch{bad=1;if(n===qn&&AR){AR=null;covers()}draw()}}
+const trial=v=>`<p class="note">這裡是試用頁，查不到歌手、專輯和更多歌曲。<br><a class="lk" href="${FULL}?q=${encodeURIComponent(v)}" target="_blank" rel="noopener">到完整版搜尋「${esc(v)}」</a></p>`;
 /* 按「找歌」：歌手→他的歌；歌名→各歌手的版本 */
-async function songsFor(v){const n=++qn;clearTimeout(qt);$('sug').innerHTML='';if(inClaude)return find(v);$('res').innerHTML='<p class="note">搜尋中…</p>';shown=30;albF='';let l=[];
- try{const a=await itunes(v,'&limit=200&attribute=artistTerm').catch(()=>[]);let x=artist(v,a);if(!x){l=await itunes(v,'&limit=60');x=artist(v,l)}if(n!==qn)return;AR=x||(l.length?{q:v,list:uniq(l,x=>same(x.t+x.a)),all:l,alb:[],free:1}:null);covers();if(!AR)return find(v);songList();$('res').scrollIntoView({behavior:'smooth',block:'nearest'})}catch{if(n===qn)find(v)}}
+async function songsFor(v){const n=++qn;clearTimeout(qt);$('sug').innerHTML='';if(inClaude)return $('res').innerHTML=trial(v);$('res').innerHTML='<p class="note">搜尋中…</p>';shown=30;albF='';let l=[];
+ try{const a=await itunes(v,'&limit=200&attribute=artistTerm');let x=artist(v,a);if(!x){l=await itunes(v,'&limit=60');x=artist(v,l)}if(n!==qn)return;AR=x||(l.length?{q:v,list:uniq(l,x=>same(x.t+x.a)),all:l,alb:[],free:1}:null);covers();if(!AR)return find(v);songList();$('res').scrollIntoView({behavior:'smooth',block:'nearest'})}catch{if(n===qn)$('res').innerHTML='<p class="note">歌手和歌曲資料暫時抓不到，請檢查網路後再試。<br><button data-re="1" style="margin-top:10px">重試</button></p>'}}
 let trk=[];
 function songList(){const al=albF&&AR.alb.find(x=>x.id==albF);trk=al?uniq(AR.all.filter(x=>x.aid==albF),x=>same(x.t)):AR.list;
  $('res').innerHTML=`<div class="panel metal"><h2>${AR.free?`「${esc(AR.q)}」的搜尋結果`:esc(AR.q)+(al?'：'+esc(al.t):' 的歌曲')}</h2><p class="dim">${trk.length} 首。點歌曲就直接進 KTV。</p>${trk.slice(0,shown).map((x,i)=>{return`<div class="song sr"><img class="sq" src="${esc(x.art)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><button class="hit" data-p="${i}"><b>${esc(x.t)}</b><span class="dim">${AR.free?esc(x.a)+'　':''}${esc(x.alb)}${x.d?'　'+mmss(x.d):''}</span></button><button data-pq="${i}">點歌</button></div>`}).join('')}<div class="row" style="margin-top:16px">${trk.length>shown?'<button data-more="1">看更多</button>':''}${al?'<button data-all="1">全部歌曲</button>':''}<button data-yt="1">直接搜 YouTube</button><button id="rC">關閉</button></div></div>`}
 function own(x){let s=songOf(x);if(!s){s={id:'i'+x.k,kind:'yt',pend:1,t:x.t,by:x.a,d:x.d,art:x.art,lang:/台語|taiwan/i.test(x.g)?'台':/國語|mandarin/i.test(x.g)?'國':'',off:0,notes:[],phrases:[],hasL:false};user.unshift(s);songs.unshift(s);save('yt',user)}return s}
 /* 自動配影片：歌名要對、長度最接近原曲的優先 */
-async function resolve(s){const L=await videos(s.by+' '+s.t),k=same(s.t),near=(x,d)=>(d?Math.min(90,Math.abs(x.d-d)):0)+(same(x.t).includes(k)?0:60)+(/live|演唱會|現場|cover|翻唱|女版|男版|女調|男調|降.?key|升.?key|教學|鋼琴|吉他/i.test(x.t)?70:0);
+async function resolve(s){const L=await videos(s.t,s.by),k=same(s.t),near=(x,d)=>(d?Math.min(90,Math.abs(x.d-d)):0)+(same(x.t).includes(k)?0:60)+(/live|演唱會|現場|cover|翻唱|女版|男版|女調|男調|降.?key|升.?key|教學|鋼琴|吉他/i.test(x.t)?70:0);
  const A=L.filter(x=>isInst(x.t)&&!guideish(x.t)).sort((a,b)=>near(a,s.d)-near(b,s.d)),a=A[0],B=L.filter(x=>!A.includes(x)).map(x=>[near(x,a?a.d:s.d)-(/official|官方|music video/i.test(x.t)?25:0),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);if(!a&&!B.length)throw Error('none');
  if(a){s.a=a.id;s.b=B[0]?.id}else{s.a=B[0].id;s.b=undefined;s.mv=1}delete s.pend;save('yt',user)}
 async function api(path,o){const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams({...o,key:ytKey()})),d=await r.json();if(!r.ok)throw Error(/quota|rateLimit/i.test(JSON.stringify(d))?'quota':r.status===400||r.status===403?'key':'net');return d}
 const secs=x=>{const m=x.match(/(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)||[];return(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)};
-const PROXY='';/* 共用搜尋服務的網址：設定後，使用者都不用填金鑰 */
-const ERR={quota:'今天的 YouTube 搜尋次數用完了，下午三、四點左右會重新計算。',key:'YouTube 不接受這組金鑰。請確認金鑰、網址限制，以及 YouTube Data API v3 已啟用。',nokey:'還差一步：先設定 YouTube 搜尋金鑰（免費，一次就好）。',none:'YouTube 上找不到這首歌能播放的版本。',net:'連不到 YouTube，請檢查網路後再試。'},why=e=>ERR[e.message]||ERR.net;
-async function videos(term){if(!ytKey()&&!PROXY)throw Error('nokey');const C=load('sc',{}),ck=same(term);let L=C[ck]&&Date.now()-C[ck].at<6048e5?C[ck].L:null;if(L)return L;
- if(PROXY&&!load('key','')){const r=await fetch(PROXY+'?term='+encodeURIComponent(term)),d=await r.json();if(!r.ok)throw Error(d.error||'net');L=d.L}
- else{const S=q=>api('search',{part:'snippet',type:'video',videoEmbeddable:'true',regionCode:'TW',maxResults:15,q}),[k,m]=await Promise.all([S(term+' KTV 伴奏'),S(term+' 官方 MV')]);const ids=[...new Set([...k.items,...m.items].map(x=>x.id.videoId))];if(!ids.length)L=[];else{const d=await api('videos',{part:'snippet,contentDetails,status',id:ids.join()}),by=Object.fromEntries(d.items.map(x=>[x.id,x]));
+const PROXY=FN+'ktv-search';/* 共用搜尋服務：金鑰放在 Supabase，使用者都不用設定 */
+const ERR={quota:'今天的 YouTube 搜尋次數用完了，下午三、四點左右會重新計算。',key:'YouTube 不接受這組金鑰。請確認金鑰、網址限制，以及 YouTube Data API v3 已啟用。',nokey:'影片搜尋還沒啟用，要等網站主人設定好 YouTube 金鑰。你也可以先用自己的金鑰。',none:'YouTube 上找不到這首歌能播放的版本。',net:'連不到 YouTube，請檢查網路後再試。'},why=e=>ERR[e.message]||ERR.net;
+async function videos(t,by=''){const term=(by+' '+t).trim(),C=load('sc',{}),ck=same(term);let L=C[ck]&&Date.now()-C[ck].at<6048e5?C[ck].L:null;if(L)return L;
+ let er='net';try{const r=await fetch(PROXY+'?'+new URLSearchParams({t,by})),d=await r.json();if(r.ok)L=d.L;else er=d.error||'net'}catch{}
+ if(!L){if(!ytKey())throw Error(er);const S=q=>api('search',{part:'snippet',type:'video',videoEmbeddable:'true',regionCode:'TW',maxResults:15,q}),[k,m]=await Promise.all([S(term+' KTV 伴奏'),S(term+' 官方 MV')]);const ids=[...new Set([...k.items,...m.items].map(x=>x.id.videoId))];if(!ids.length)L=[];else{const d=await api('videos',{part:'snippet,contentDetails,status',id:ids.join()}),by=Object.fromEntries(d.items.map(x=>[x.id,x]));
   L=ids.map(i=>by[i]).filter(x=>x&&x.status.embeddable&&!(x.contentDetails.regionRestriction?.blocked||[]).includes('TW')&&(!x.contentDetails.regionRestriction?.allowed||x.contentDetails.regionRestriction.allowed.includes('TW'))).map(x=>({id:x.id,t:dec1(x.snippet.title),c:dec1(x.snippet.channelTitle),d:secs(x.contentDetails.duration)})).filter(x=>x.d>60&&x.d<720)}}
  C[ck]={at:Date.now(),L};for(const x of Object.keys(C).sort((a,b)=>C[b].at-C[a].at).slice(60))delete C[x];save('sc',C);return L}
 const toKey=()=>{home();$('dK').open=true;$('dK').scrollIntoView();$('kI').focus({preventScroll:true})};
-async function find(term,name,sw){const n=++qn;$('sug').innerHTML='';clearTimeout(qt);const box=$('res'),alt=`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(term+' KTV 伴奏')}" target="_blank" rel="noopener" class="lk">先到 YouTube 找，再貼連結</a>`,say=h=>box.innerHTML=`<p class="note">${h}</p>`;
+async function find(t,name,sw,by=''){const n=++qn,term=(by+' '+t).trim();$('sug').innerHTML='';clearTimeout(qt);const box=$('res'),alt=`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(term+' KTV 伴奏')}" target="_blank" rel="noopener" class="lk">先到 YouTube 找，再貼連結</a>`,say=h=>box.innerHTML=`<p class="note">${h}</p>`;
  if(inClaude)return say('試用頁連不到 YouTube，搜尋和影片要在放上網站的完整版才能用。這裡可以先唱下方內建歌曲。');
- say('搜尋中…');try{const L=await videos(term);if(n!==qn)return;const A=L.filter(x=>isInst(x.t)&&!guideish(x.t)),B=L.filter(x=>!A.includes(x));R={A:A.slice(0,10),B:B.slice(0,10),name:name||term,g:sw?.b||B[0]?.id,sw};results();box.scrollIntoView({block:'nearest'})}
+ say('搜尋中…');try{const L=await videos(t,by);if(n!==qn)return;const A=L.filter(x=>isInst(x.t)&&!guideish(x.t)),B=L.filter(x=>!A.includes(x));R={A:A.slice(0,10),B:B.slice(0,10),name:name||term,g:sw?.b||B[0]?.id,sw};results();box.scrollIntoView({block:'nearest'})}
  catch(e){if(n!==qn)return;say(why(e)+'<br>'+(e.message==='nokey'?'<button id="goK" class="go" style="margin:10px 12px 4px 0">去設定</button>':'')+alt);if($('goK'))$('goK').onclick=toKey}}
 function results(){const it=(x,btn)=>`<div class="it"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><b>${esc(x.t)}</b><div class="row"><span class="dim">${mmss(x.d)}　${esc(x.c)}</span>${btn}</div></div>`,{A,B}=R;
  $('res').innerHTML=!A.length&&!B.length?'<p class="note">找不到能播放的影片。換成「歌名＋歌手」再試一次。</p>':`<div class="panel metal"><div class="cols"><section><h2>KTV 伴奏版</h2>${A.length?`<p class="dim">按開唱，右邊或下方選的原唱會一起帶入。</p>`:'<p class="dim">沒找到伴奏版，可以直接跟原唱 MTV 唱。</p>'}${A.map(x=>it(x,`<button class="go" data-a="${esc(x.id)}">開唱</button>`)).join('')}</section>${B.length?`<section><h2>原唱 MTV${A.length?'，當導唱':''}</h2>${B.map(x=>it(x,A.length?`<button data-b="${esc(x.id)}" aria-pressed="${R.g===x.id}">${R.g===x.id?'已選':'選這支'}</button>`:`<button class="go" data-a="${esc(x.id)}">開唱</button>`)).join('')}</section>`:''}</div><div class="row" style="margin-top:14px"><button id="rC">關閉搜尋結果</button></div></div>`}
-$('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='rC'){R=null;$('res').innerHTML='';return}const D=b.dataset;
+$('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='rC'){R=null;$('res').innerHTML='';return}const D=b.dataset;if(D.re)return songsFor($('q').value.trim());
  if(D.p){curBase=own(trk[D.p]);return sing(curBase)}if(D.pq){Q.push(own(trk[D.pq]).id);queue();b.textContent='已點';setTimeout(()=>b.textContent='點歌',1200);return}
  if(D.more||D.all){if(D.all){albF='';shown=30}else shown+=40;const y=scrollY;songList();if(D.more)scrollTo(0,y);return}if(D.yt)return find($('q').value.trim()||AR.q);if(b.dataset.b){R.g=R.g===b.dataset.b?null:b.dataset.b;const y=scrollY;results();scrollTo(0,y);return}
  if(b.dataset.a){const a=b.dataset.a,g=R.A.length?R.g:null,id='y'+a;if(R.sw){const s=R.sw;s.a=a;s.b=g||undefined;s.off=0;delete s.pend;save('yt',user);curBase=s;return sing(s)}let s=user.find(x=>x.id===id);if(!s){s={id,kind:'yt',t:R.name,a,off:0,notes:[],phrases:[],hasL:false};user.unshift(s)}if(s.b!==(g||undefined)){s.b=g||undefined;s.off=0}s.t=R.name;save('yt',user);curBase=s;sing(s)}};
 $('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>suggest($('q').value.trim()),450)};
-$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=sugs[b.dataset.g];if(g.s){$('sug').innerHTML='';curBase=g.s;return sing(g.s)}$('sug').innerHTML='';curBase=own(g);sing(curBase)};
-requestAnimationFrame(covers);$('fQ').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){$('q').blur();songsFor(v)}};
+$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.re)return suggest($('q').value.trim());const g=sugs[b.dataset.g];if(g.s){$('sug').innerHTML='';curBase=g.s;return sing(g.s)}$('sug').innerHTML='';curBase=own(g);sing(curBase)};
+requestAnimationFrame(covers);{const v=new URLSearchParams(location.search).get('q');if(v){$('q').value=v.slice(0,60);setTimeout(()=>songsFor(v.slice(0,60)))}}$('fQ').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){$('q').blur();songsFor(v)}};
 $('kU2').textContent=location.origin+'/*';$('kI').value=load('key','');$('kS').onclick=()=>{save('key',$('kI').value.trim());$('kM').textContent=$('kI').value.trim()?'已儲存，回上方找歌':'已清除'};
 /* 加歌 */
 const vid=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/)||[])[1];
