@@ -156,7 +156,7 @@ ch:"1 1 4 1 1 1 5 5 1 1 4 1 1 5 1 1",cb:3},
 "Should :6/1 auld :5/1.5 ac:3/.5 quain:3/1 tance :1/1 be :2/1.5 for:1/.5 got,:2/1","And :3/1 days :1/1.5 of :6,/.5 auld :6,/1 lang :5,/1 syne?:1/3"],
 ch:"1 1 5 5 1 1 4 4 1 1 5 5 4 5 1 1",cb:2}];
 /* 熱門歌：a 伴奏版、b 原唱版的 YouTube 影片編號；想增減歌曲改這裡就好 */
-const HOT=[['晴天','周杰倫','8hzYx11T34I','DYptgVvkVLQ'],['後來','劉若英','b_6ZJOzXNjw','t0igPuDjYUE'],['小幸運','田馥甄','htOpOJ3jv-4','Kg-mW8SyNVg'],['家後','江蕙','iOww9kdfnQk','KAntP2xs8FE'],['朋友','周華健','XKo8o_1iKD8','6lbPgfKK7m4'],['倔強','五月天','R2s-H_crYkc']].map(([t,by,a,b])=>({id:'h'+a,kind:'yt',hot:1,t,by,a,b,mv:!b,off:0,notes:[],phrases:[],hasL:false}));
+const HOT=[['晴天','周杰倫','KK6rwuGB0Ic','DYptgVvkVLQ'],['後來','劉若英','b_6ZJOzXNjw','t0igPuDjYUE'],['小幸運','田馥甄','htOpOJ3jv-4','Kg-mW8SyNVg'],['家後','江蕙','iOww9kdfnQk','KAntP2xs8FE'],['朋友','周華健','XKo8o_1iKD8','6lbPgfKK7m4'],['倔強','五月天','R2s-H_crYkc']].map(([t,by,a,b])=>({id:'h'+a,kind:'yt',hot:1,t,by,a,b,mv:!b,off:0,notes:[],phrases:[],hasL:false}));
 const DEG=[0,0,2,4,5,7,9,11];
 function layout(s,key=0,rate=1){const b=60/s.bpm/rate;let t=s.bar*b*(s.pick?1:1)+(s.pick?(s.bar-s.pick)*b:0);const t0=t,notes=[],phrases=[];
  s.ph.forEach((str,pi)=>{const p={i:pi,start:t,sy:[],n0:notes.length};
@@ -262,9 +262,10 @@ let ytApi;const yt=()=>ytApi??=new Promise((ok,no)=>{if(window.YT?.Player)return
 /* 兩支影片疊在同一個大畫面，一次只播一支；切換時新的開始播了才停舊的 */
 class YtP{constructor(s){this.s=s;if(s.hot)s.off=load('off',{})[s.id]??0;this.end=false;this.last=0;this.lt=0;this.x=false}
  async init(){await yt();const v=$('vids');v.hidden=false;v.innerHTML='<div><div id="ya"></div></div>'+(this.s.b?'<div><div id="yb"></div></div>':'');
-  const mk=(id,vid,x)=>new Promise((ok,no)=>{let up=false;const p=new YT.Player(id,{videoId:vid,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{up=true;ok(p)},onStateChange:e=>this.st(x,e.data),onError:()=>{if(!up)no(Error('ytv'));if(x)this.drop();else this.fail?.()}}})});
+  const mk=(id,vid,x)=>new Promise((ok,no)=>{let up=false;const p=new YT.Player(id,{videoId:vid,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{up=true;ok(p)},onStateChange:e=>this.st(x,e.data),onError:e=>{if(!up)no(Error('ytv'));if(x)this.drop();else{this.bad=e.data;if(this.on&&!this.x)this.fail?.(e.data)}}}})});
   [this.a,this.b]=await Promise.all([mk('ya',this.s.a,false),this.s.b?mk('yb',this.s.b,true).catch(()=>null):null]);this.front(false)}
- drop(){if(this.x||this.gone)return;this.gone=true;this.b=null;this.pend=null;this.front(false);this.noGuide?.()}
+ /* 原唱壞了就退回伴奏，並從同一個時間接著播 */
+ drop(){if(this.gone)return;const t=this.x&&this.b?this.now():0,was=this.x;this.gone=true;clearTimeout(this.pend?.tm);this.pend=null;this.x=false;this.b=null;this.last=-1;this.front(false);if(this.on){if(was){this.a.unMute();if(t>1)this.a.seekTo(t,true);this.a.playVideo()}if(this.bad)this.fail?.(this.bad)}this.noGuide?.()}
  get c(){return this.x?this.b:this.a}front(x){[...$('vids').children].forEach((d,i)=>{d.style.zIndex=+(!!i===x);d.inert=!!i!==x})}
  play(from=0,to=1e9,g=guide){this.to=to;this.end=false;this.on=true;this.x=g>0&&!!this.b;this.front(this.x);const p=this.c;p.unMute();const t=Math.max(0,from+(this.x?this.s.off:0));if(t)p.seekTo(t,true);p.playVideo()}
  st(x,d){if(d===0&&x===this.x&&this.on)this.end=true;if(d!==1)return;const q=this.pend;
@@ -300,19 +301,19 @@ let P=null,mic=null,ses=0,take=null;
 async function openMic(){if(!navigator.mediaDevices?.getUserMedia)throw Error('no');const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!cfg.phones,noiseSuppression:false,autoGainControl:false}});AC();const an=ctx.createAnalyser();an.fftSize=2048;const src=ctx.createMediaStreamSource(st);src.connect(an);return{st,an,src,b:new Float32Array(2048)}}
 function closeMic(){if(mic){mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null}}
 const lat=()=>.055+(ctx.outputLatency||ctx.baseLatency||.02)+cfg.lat/1000;
-function setG(g,keep){guide=g;if(!keep)save('g',g);P?.on&&P.set(g);paintG(g)}
+function setG(g,keep){guide=g;if(!keep)save(curBase?.kind==='yt'?'gy':'g',g);P?.on&&P.set(g);paintG(g)}
 function paintG(g){document.querySelectorAll('#gd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===g))}
 async function sing(base,opt={}){const id=++ses;AC();P?.stop();closeMic();show('sing');$('ly').hidden=false;$('l1').textContent='準備中…';$('l2').textContent='';$('say').textContent='';$('sT').textContent=base.t+(opt.i!=null?'，單句重練':'');lane({notes:[]},[],0);
- const isY=base.kind==='yt',key=opt.key??base.key??load('key-'+base.id,0);$('key').style.display=base.kind||opt.i!=null?'none':'';$('kV').textContent=key?`${key>0?'升':'降'} ${Math.abs(key)}`:'原調';
- const can=isY?!!base.b:base.kind?!!base.guide:true;document.querySelectorAll('#gd button').forEach(b=>{b.disabled=!can;if(isY&&b.dataset.g==='1')b.hidden=true;else b.hidden=false});$('gd').style.gridTemplateColumns=isY?'1fr 1fr':'';$('nud').hidden=!(isY&&base.b);if(isY&&guide===1)guide=2;if(!can)guide=0;paintG(guide);
+ const isY=base.kind==='yt';if(!isY)guide=load('g',1);const key=opt.key??base.key??load('key-'+base.id,0);$('key').style.display=base.kind||opt.i!=null?'none':'';$('kV').textContent=key?`${key>0?'升':'降'} ${Math.abs(key)}`:'原調';
+ const can=isY?!!base.b:base.kind?!!base.guide:true;document.querySelectorAll('#gd button').forEach(b=>{b.disabled=!can;if(isY&&b.dataset.g==='1')b.hidden=true;else b.hidden=false});$('gd').style.gridTemplateColumns=isY?'1fr 1fr':'';$('nud').hidden=!(isY&&base.b);if(isY)guide=load('gy',0);if(!can)guide=0;paintG(guide);
  let micMsg='';try{mic=await openMic()}catch(e){micMsg=e.name==='NotFoundError'?'找不到麥克風，這次只播放、不評分':inClaude?'這裡無法使用麥克風，請用電腦或手機瀏覽器開啟；現在只播放、不評分':'麥克風未開啟，這次只播放、不評分'}
  if(id!==ses)return closeMic();let song;try{song=opt.i!=null&&opt.rate===1&&take?.song.rate===1?take.song:await build(base,key,opt.rate||1);if(isY){P=new YtP(song);await P.init()}else P=new BufP(song)}catch(e){if(id!==ses)return;closeMic();P=null;$('l1').textContent=e.message==='ytv'?'這支影片不允許在外部播放':'這裡無法載入 YouTube';$('l2').textContent=e.message==='ytv'?'請換另一個版本的連結':'請用完整版開啟';return}
  if(id!==ses)return closeMic();
  const S=[],lastW=new Set((hist.filter(h=>h.id===base.id).at(-1)?.weak)||[]);$('aL').style.visibility=can&&lastW.size&&opt.i==null?'':'hidden';
  const ph=song.phrases||[],pp=opt.i!=null?(ph[opt.i]||take.ev.ph[opt.i]):null,from=pp?Math.max(0,pp.start-2.4/(song.rate||1)):0,to=pp?pp.end+.7:undefined;
  let rec=null,chunks=[],r0=0,li,sg,dur;if(mic&&window.MediaRecorder)try{rec=new MediaRecorder(mic.st);rec.ondataavailable=e=>chunks.push(e.data)}catch{rec=null}
- $('say').textContent=micMsg;$('sE').textContent=pp?'結束重練':'看複盤';P.play(from,to,guide);const go=()=>{if(rec&&rec.state==='inactive'){r0=P.now();rec.start()}};if(isY){P.started=go;P.noGuide=()=>{setG(0,1);document.querySelectorAll('#gd button').forEach(b=>b.disabled=true);$('say').textContent='原唱影片不能在這裡播放，這次只有伴奏'};P.slow=()=>{paintG(P.x?guide||2:0);guide=P.x?2:0;sg=guide;$('say').textContent='影片還沒載入好，再按一次試試'};P.fail=()=>{stopSing();$('vids').hidden=true;$('l1').textContent='這支影片不允許在外部播放';$('l2').textContent='回歌單換另一個版本';$('ly').hidden=false}}else go();
- $('ly').hidden=isY&&!ph.length;if(isY&&P.gone)P.noGuide();
+ $('say').textContent=micMsg;$('sE').textContent=pp?'結束重練':'看複盤';P.play(from,to,guide);const go=()=>{if(rec&&rec.state==='inactive'){r0=P.now();try{rec.start()}catch{rec=null}}};if(isY){P.started=go;P.noGuide=()=>{setG(0,1);document.querySelectorAll('#gd button').forEach(b=>b.disabled=true);$('say').textContent='原唱影片不能在這裡播放，這次只有伴奏'};P.slow=()=>{paintG(P.x?guide||2:0);guide=P.x?2:0;sg=guide;$('say').textContent='影片還沒載入好，再按一次試試'};P.fail=c=>{stopSing();$('vids').hidden=true;$('l1').textContent=c===100?'這支影片已下架或設為私人':c===101||c===150?'YouTube 不讓這支影片在這裡播放':'影片播放失敗';$('l2').textContent=`換另一個版本試試（代碼 ${c}）`;$('ly').hidden=false}}else go();
+ $('ly').hidden=isY&&!ph.length;if(isY&&P.gone)P.noGuide();if(isY&&P.bad&&!P.x)return P.fail(P.bad);
  li=-2;sg=guide;dur=isY?0:song.inst.duration;
  const smp=setInterval(()=>{if(!mic||!P.on)return;const t=P.now();if(isY&&!P.playing())return;mic.an.getFloatTimeDomainData(mic.b);S.push({t:t-lat(),...pitch(mic.b,ctx.sampleRate)})},22);
  const frame=()=>{if(id!==ses)return;const t=P.now();lane(song,S,t);const k=ph.findIndex(p=>t<p.end+.15);
