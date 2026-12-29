@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>回聲 KTV</title>
-<meta name="claude:search" content="回聲 KTV：卡拉OK練唱工具。唱歌時底部有一排大按鈕，一鍵切換伴奏、輕聲導唱、完整導唱；即時音高軌道對照旋律。唱完自動複盤，挑出音準、拍子、情感表現最弱的句子，可聽回放、慢速重練並比較前後分數。可用歌名或歌手找 KTV 伴奏與原唱 MTV，影片在上方大畫面播放。Karaoke, singing practice, pitch trainer.">
+<meta name="claude:search" content="回聲 KTV：卡拉OK練唱工具。唱歌時可依語別、歌手、我的歌本點歌，支援已點清單、插播、切歌；唱歌時底部有一排大按鈕，一鍵切換伴奏、輕聲導唱、完整導唱；即時音高軌道對照旋律。唱完自動複盤，挑出音準、拍子、情感表現最弱的句子，可聽回放、慢速重練並比較前後分數。可用歌名或歌手找 KTV 伴奏與原唱 MTV，影片在上方大畫面播放。Karaoke, singing practice, pitch trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
@@ -34,8 +34,12 @@ canvas{display:block;width:100%}
 #sug{display:grid;max-width:680px}#sug button{background:none;text-align:left;border-radius:0;border-bottom:1px solid var(--line);padding:10px 2px;font-weight:700}#sug small{display:block;font-weight:400;color:var(--dim);font-size:14px}
 #res h2{font-size:21px;margin:22px 0 4px}#res .it{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}#res .it img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;grid-row:span 2}#res .it b{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#res .it .row{justify-content:space-between;flex-wrap:nowrap}#res .it .dim{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#res .it button{flex:none}#res [aria-pressed=true]{background:var(--ink);color:#2a0710}
 @media(min-width:860px){#res .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}}
-.song{display:grid;grid-template-columns:1fr 92px auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.song{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .song b{font-size:19px;display:block;line-height:1.3;overflow-wrap:anywhere}.song svg{width:92px;height:40px}.song img{width:92px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.act{display:flex;gap:8px;margin-top:8px}.act button{min-height:38px;font-size:14px;padding:4px 12px}.act [aria-pressed=true]{background:var(--ink);color:#2a0710}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--ink);color:#2a0710}
+#qb{position:sticky;bottom:0;background:var(--deep);border-top:3px solid var(--guide);padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:5}#qb .wrap{max-width:1080px}#qh{display:flex;gap:10px;align-items:center}#qh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ql{max-height:44dvh;overflow:auto}#ql div{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .sec{padding:26px 0}.sec h2{font-size:23px;margin-bottom:8px}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;min-height:52px;display:flex;align-items:center;font-size:18px}summary::before{content:"＋";color:var(--guide);margin-right:10px}details[open]>summary::before{content:"－"}
 details form{display:grid;gap:12px;padding:4px 0 20px;max-width:640px}
@@ -47,8 +51,8 @@ details form{display:grid;gap:12px;padding:4px 0 20px;max-width:640px}
 <form id="fQ" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="歌名或歌手" placeholder="輸入歌名或歌手"><button class="go">找歌</button></form><div id="sug"></div></div><canvas id="heroC" aria-hidden="true"></canvas></header>
 <div class="wrap" id="res" aria-live="polite"></div>
 <div class="wrap two">
-<section class="sec"><h2 id="sH1">選一首開始</h2><p class="dim" id="hotNo" hidden>這個試用頁不能播放 YouTube，請到正式網站唱這些歌。</p><div id="songs"></div>
-<h2 style="margin-top:34px">音準練習</h2><p class="dim">電腦合成的老歌，有標準旋律，複盤最詳細。</p><div id="songs2"></div>
+<section class="sec"><h2 id="sH1">點歌</h2><div class="tabs" id="tab" role="group" aria-label="歌單分類"></div><div class="tabs" id="who" role="group" aria-label="歌手" hidden></div><p class="dim" id="hotNo" hidden>這個試用頁不能播放 YouTube，請到正式網站唱這些歌。</p><div id="songs"></div>
+<div id="prac"><h2 style="margin-top:34px">音準練習</h2><p class="dim">電腦合成的老歌，有標準旋律，複盤最詳細。</p><div id="songs2"></div></div>
 <div class="row" style="margin-top:16px"><button id="demo">先看一次示範複盤</button><span class="dim">不用麥克風，用合成歌聲示範</span></div>
 </section>
 <div>
@@ -81,6 +85,7 @@ details form{display:grid;gap:12px;padding:4px 0 20px;max-width:640px}
 </section>
 <section class="sec" id="hSec" hidden><h2>練習紀錄</h2><div id="hist"></div></section>
 </div></div>
+<div id="qb" hidden><div class="wrap"><div id="ql" hidden></div><div id="qh"><b id="qt"></b><button id="qo" aria-expanded="false">已點</button><button id="qg" class="go">開唱</button></div></div></div>
 </main>
 
 <main id="sing" hidden>
@@ -102,7 +107,7 @@ details form{display:grid;gap:12px;padding:4px 0 20px;max-width:640px}
 #dk2{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:6px auto 0;gap:8px}
 #dk2 .chk{font-size:14px}#nud{flex-wrap:nowrap;gap:6px}#dk2 button{font-size:14px;padding:6px 10px;white-space:nowrap}
 </style>
-<div id="sTop"><button id="sX">離開</button><b id="sT"></b><div id="key"><button id="kD" aria-label="降一個調">－</button><span id="kV"></span><button id="kU" aria-label="升一個調">＋</button></div></div>
+<div id="sTop"><button id="sX">離開</button><b id="sT"></b><button id="sN" hidden>切歌</button><div id="key"><button id="kD" aria-label="降一個調">－</button><span id="kV"></span><button id="kU" aria-label="升一個調">＋</button></div></div>
 <div id="vids" hidden></div>
 <div id="lane"><canvas id="laneC" aria-hidden="true"></canvas><div id="say" role="status"></div></div>
 <div id="ly"><div id="l1"></div><div id="l2"></div></div>
@@ -122,7 +127,7 @@ details form{display:grid;gap:12px;padding:4px 0 20px;max-width:640px}
 #det{background:var(--deep);padding:22px 0 30px}#det h2{font-size:clamp(24px,6vw,34px)}#dC{height:210px;margin:12px 0}#find{display:grid;gap:12px;margin:0 0 18px;padding:0;list-style:none;max-width:68ch}#find b{color:var(--guide)}
 #cmp{font-weight:700;color:var(--ok)}
 </style>
-<div id="rTop"><div class="wrap"><div class="row"><button id="rH">回歌單</button><button id="rA">整首再唱一次</button></div><h1 id="rT"></h1>
+<div id="rTop"><div class="wrap"><div class="row"><button id="rH">回歌單</button><button id="rA">整首再唱一次</button><button id="rN2" class="go" hidden></button></div><h1 id="rT"></h1>
 <div class="sc"><div id="tot"></div><div id="ms"></div></div><p id="rN" class="dim" style="margin-top:12px"></p><div id="fix"></div></div></div>
 <div class="wrap" style="padding-top:22px"><h2 id="wH"></h2><div id="strip"></div><p class="dim">每一條是一句，越高越好。點任何一句都能看。</p><div id="weak"></div></div>
 <div id="det"><div class="wrap"><h2 id="dT"></h2><p id="cmp" role="status"></p><canvas id="dC" aria-hidden="true"></canvas><ul id="find"></ul>
@@ -156,7 +161,15 @@ ch:"1 1 4 1 1 1 5 5 1 1 4 1 1 5 1 1",cb:3},
 "Should :6/1 auld :5/1.5 ac:3/.5 quain:3/1 tance :1/1 be :2/1.5 for:1/.5 got,:2/1","And :3/1 days :1/1.5 of :6,/.5 auld :6,/1 lang :5,/1 syne?:1/3"],
 ch:"1 1 5 5 1 1 4 4 1 1 5 5 4 5 1 1",cb:2}];
 /* 熱門歌：a 伴奏版、b 原唱版的 YouTube 影片編號；想增減歌曲改這裡就好 */
-const HOT=[['晴天','周杰倫','KK6rwuGB0Ic','DYptgVvkVLQ'],['後來','劉若英','b_6ZJOzXNjw','t0igPuDjYUE'],['小幸運','田馥甄','htOpOJ3jv-4','Kg-mW8SyNVg'],['家後','江蕙','iOww9kdfnQk','KAntP2xs8FE'],['朋友','周華健','XKo8o_1iKD8','6lbPgfKK7m4'],['倔強','五月天','R2s-H_crYkc']].map(([t,by,a,b])=>({id:'h'+a,kind:'yt',hot:1,t,by,a,b,mv:!b,off:0,notes:[],phrases:[],hasL:false}));
+const HOT=[
+['晴天','周杰倫','國','KK6rwuGB0Ic','DYptgVvkVLQ'],['後來','劉若英','國','b_6ZJOzXNjw','t0igPuDjYUE'],['小幸運','田馥甄','國','htOpOJ3jv-4','Kg-mW8SyNVg'],
+['倔強','五月天','國','SiJGWTFnexA','R2s-H_crYkc'],['知足','五月天','國','3xIS-ZUxUPY','_o0oeyCtoFA'],['遇見','孫燕姿','國','esLrQIle76Q','m4nu_F_9dWU'],
+['天黑黑','孫燕姿','國','Gxdz4-1khZE','zi8z6RPYGV0'],['聽海','張惠妹','國','JacShRc5Nwc','mLk61pfiHQ0'],['挪威的森林','伍佰','國','wQlAffX-3cM','gPpZJlE0Ca8'],
+['浪人情歌','伍佰','國','A46M79ioT1U','OPkqtboFFYI'],['朋友','周華健','國','XKo8o_1iKD8','6lbPgfKK7m4'],['甜蜜蜜','鄧麗君','國','7clKqg5YhFs','5eF8oOWtsk4'],
+['我只在乎你','鄧麗君','國','OSjz6SYHyR8','Wp4-MyCPmas'],['家後','江蕙','台','iOww9kdfnQk','KAntP2xs8FE'],
+['我懷念的','孫燕姿','國','VDvoktLwzso'],['綠光','孫燕姿','國','PyKq_kByIr0'],['我可以抱你嗎','張惠妹','國','VFfkdxln_s8'],['後來的我們','五月天','國','TqvPFOVc1Gc'],
+['再度重相逢','伍佰','國','cUJhlejTklg'],['你是我的花朵','伍佰','國','F0AmejG3360'],['江南','林俊傑','國','X3utks1oAfE']
+].map(([t,by,lang,a,b])=>({id:'h'+t,kind:'yt',hot:1,t,by,lang,a,b,off:0,notes:[],phrases:[],hasL:false}));
 const DEG=[0,0,2,4,5,7,9,11];
 function layout(s,key=0,rate=1){const b=60/s.bpm/rate;let t=s.bar*b*(s.pick?1:1)+(s.pick?(s.bar-s.pick)*b:0);const t0=t,notes=[],phrases=[];
  s.ph.forEach((str,pi)=>{const p={i:pi,start:t,sy:[],n0:notes.length};
@@ -283,7 +296,21 @@ let songs=[...BUILT],user=load('yt',[]).map(s=>({...s,kind:'yt'})),files=[],hist
 const show=id=>{for(const x of['home','sing','rev'])$(x).hidden=x!==id;scrollTo(0,0)};
 const fit=c=>{const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=w*d;c.height=h*d}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]};
 function spark(s){const L=s.kind?s:layout(s);if(!L.notes?.length)return'<svg></svg>';const n=L.notes.slice(0,40),a=n[0].s,z=n.at(-1).e,lo=Math.min(...n.map(x=>x.m)),hi=Math.max(...n.map(x=>x.m));return`<svg viewBox="0 0 92 40" aria-hidden="true">${n.map(x=>`<rect x="${(x.s-a)/(z-a)*92}" y="${35-(x.m-lo)/(hi-lo||1)*31}" width="${Math.max(1,(x.e-x.s)/(z-a)*92-1)}" height="4" rx="2" fill="#ffcb3d"/>`).join('')}</svg>`}
-function home(){show('home');songs=[...files,...user,...HOT,...BUILT];const li=songs.map((s,i)=>{const h=hist.filter(x=>x.id===s.id);return`<div class="song"><div><b>${esc(s.t)}</b><span class="dim">${s.kind==='yt'?(s.hot?esc(s.by)+'，':'YouTube，')+(s.b?'可切換導唱':s.mv?'跟原唱 MTV 唱':'只有伴奏'):s.kind?'我的音檔':esc(s.by)}${h.length?`，最佳 ${Math.max(...h.map(x=>x.total))} 分`:''}</span>${s.kind&&!s.hot?`<br><button data-del="${i}" style="background:none;padding:0;color:var(--dim);font-weight:400;font-size:14px;text-decoration:underline">從歌單移除</button>`:''}</div>${s.kind==='yt'?`<img src="https://i.ytimg.com/vi/${esc(s.a)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:spark(s)}<button class="go" data-s="${i}" aria-label="唱 ${esc(s.t)}">開唱</button></div>`}),nb=songs.length-BUILT.length;$('songs').innerHTML=li.slice(0,nb).join('');$('songs2').innerHTML=li.slice(nb).join('');$('hotNo').hidden=!inClaude;
+let tab='all',who='',fav=new Set(load('fav',[])),Q=load('q',[]);
+const TABS=[['all','全部'],['國','國語'],['台','台語'],['who','歌手'],['fav','我的歌本'],['old','最近唱']];
+const row=(s,i)=>{const h=hist.filter(x=>x.id===s.id),f=fav.has(s.id);return`<div class="song">${s.kind==='yt'?`<img src="https://i.ytimg.com/vi/${esc(s.a)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:spark(s)}<div><b>${esc(s.t)}</b><span class="dim">${s.kind==='yt'?(s.hot?esc(s.by)+'，':'YouTube，')+(s.b?'可切換導唱':'只有伴奏'):s.kind?'我的音檔':esc(s.by)}${h.length?`，最佳 ${Math.max(...h.map(x=>x.total))} 分`:''}</span><div class="act"><button data-q="${i}">點歌</button><button data-f="${i}" aria-pressed="${f}">${f?'已在歌本':'加入歌本'}</button>${s.kind&&!s.hot?`<button data-del="${i}">移除</button>`:''}</div></div><button class="go" data-s="${i}" aria-label="唱 ${esc(s.t)}">開唱</button></div>`};
+const byId=id=>songs.find(s=>s.id===id);
+function list(){songs=[...files,...user,...HOT,...BUILT];const nb=songs.length-BUILT.length,old=[...new Set(hist.map(h=>h.id).reverse())];
+ $('tab').innerHTML=TABS.map(([k,n])=>`<button data-t="${k}" aria-pressed="${tab===k}">${n}</button>`).join('');
+ const ws=[...new Set(HOT.map(x=>x.by))];if(tab==='who'&&!who)who=ws[0];$('who').hidden=tab!=='who';$('who').innerHTML=ws.map(w=>`<button data-w="${esc(w)}" aria-pressed="${w===who}">${esc(w)}</button>`).join('');
+ let ix=songs.map((_,i)=>i);if(tab==='fav')ix=ix.filter(i=>fav.has(songs[i].id));else if(tab==='old')ix=old.map(id=>songs.findIndex(s=>s.id===id)).filter(i=>i>=0);else ix=ix.filter(i=>i<nb&&(tab==='all'||(tab==='who'?songs[i].by===who:songs[i].lang===tab)));
+ $('songs').innerHTML=ix.map(i=>row(songs[i],i)).join('')||`<p class="note">${tab==='fav'?'歌本還是空的。在喜歡的歌按「加入歌本」，下次就能直接找到。':'還沒有唱過的歌。'}</p>`;
+ $('prac').hidden=tab!=='all';$('songs2').innerHTML=BUILT.map((s,k)=>row(s,nb+k)).join('');$('hotNo').hidden=!inClaude;queue()}
+function queue(){Q=Q.filter(byId);save('q',Q);$('qb').hidden=!Q.length;if(!Q.length){$('ql').hidden=true;$('qo').setAttribute('aria-expanded',false)}else $('qt').textContent='下一首：'+byId(Q[0]).t;$('qo').textContent=`已點 ${Q.length} 首`;
+ $('ql').innerHTML=Q.map((id,i)=>`<div><span>${i+1}. ${esc(byId(id).t)}</span>${i?`<button data-up="${i}">插播</button>`:'<span></span>'}<button data-x="${i}" aria-label="取消 ${esc(byId(id).t)}">取消</button></div>`).join('');
+ $('sN').hidden=!Q.length;$('rN2').hidden=!Q.length;if(Q.length)$('rN2').textContent='下一首：'+byId(Q[0]).t}
+function next(){stopSing();hush();const s=byId(Q.shift());queue();if(s){curBase=s;sing(s)}else home()}
+function home(){show('home');list();
  $('hSec').hidden=!hist.length;$('hist').innerHTML=hist.slice(-6).reverse().map(h=>`<div class="hist"><span>${esc(h.t)}</span><b>${h.total}</b><span class="dim">${esc(h.d)}　音準 ${h.pitch??'–'}　拍子 ${h.time??'–'}　情感 ${h.expr??'–'}</span></div>`).join('');hero()}
 function hero(){const[g,w,h]=fit($('heroC'));const L=layout(BUILT[0]),n=L.notes,a=n[0].s,z=n[Math.min(n.length-1,w<600?13:30)].e,X=t=>(t-a)/(z-a)*(w+20)-10,Y=m=>h-22-(m-61)/13*(h-50);
  for(const q of n){if(q.s>z)break;g.fillStyle='#ffcb3d';g.beginPath();g.roundRect(X(q.s),Y(q.m)-8,X(q.e)-X(q.s)-3,16,8);g.fill()}
@@ -355,11 +382,17 @@ $('bR').onclick=()=>{hush();sing(take.base,{i:sel,rate:1,key:take.song.key})};$(
 $('rH').onclick=()=>{hush();home()};$('rA').onclick=()=>{hush();sing(take.base)};
 for(const x of['strip','weak'])$(x).onclick=e=>{const b=e.target.closest('button');if(b){hush();pick(+b.dataset.i);if(x==='weak')$('det').scrollIntoView({behavior:'smooth'})}};
 $('gd').onclick=e=>{const b=e.target.closest('button');if(b)setG(+b.dataset.g)};
-addEventListener('keydown',e=>{if($('sing').hidden||e.metaKey||e.ctrlKey)return;const b=[...document.querySelectorAll('#gd button')].filter(b=>!b.hidden&&!b.disabled);if('123'.includes(e.key)&&b[e.key-1])b[e.key-1].click();if(e.key==='g'&&b.length)setG(guide?0:2);if(e.key==='Escape')$('sX').click()});
+addEventListener('keydown',e=>{if($('sing').hidden||e.metaKey||e.ctrlKey)return;const b=[...document.querySelectorAll('#gd button')].filter(b=>!b.hidden&&!b.disabled);if('123'.includes(e.key)&&b[e.key-1])b[e.key-1].click();if(e.key==='n'&&Q.length)next();if(e.key==='g'&&b.length)setG(guide?0:2);if(e.key==='Escape')$('sX').click()});
 $('sX').onclick=()=>{stopSing();home()};$('sE').onclick=()=>endSing();
 $('nud').onclick=e=>{const n=+e.target.dataset.n;if(n&&P?.b){const at=P.now();P.s.off=Math.round((P.s.off+(n<0?.1:-.1))*10)/10;const u=user.find(x=>x.id===P.s.id);if(u){u.off=P.s.off;save('yt',user)}else save('off',{...load('off',{}),[P.s.id]:P.s.off});P.now0=at;P.align();$('say').textContent='原唱對齊：'+P.s.off+' 秒'}};
 const chKey=d=>{const s=curBase;const k=clamp(load('key-'+s.id,0)+d,-7,7);save('key-'+s.id,k);stopSing();sing(s,{key:k})};let curBase;$('kD').onclick=()=>chKey(-1);$('kU').onclick=()=>chKey(1);
-$('songs').onclick=$('songs2').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){const s=songs[b.dataset.del];user=user.filter(x=>x!==s);files=files.filter(x=>x!==s);save('yt',user);return home()}curBase=songs[b.dataset.s];sing(curBase)};
+$('tab').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;list()}};$('who').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;list()}};
+$('ql').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.up)Q.unshift(Q.splice(+b.dataset.up,1)[0]);else Q.splice(+b.dataset.x,1);queue()};
+$('qo').onclick=()=>{const o=$('ql').hidden;$('ql').hidden=!o;$('qo').setAttribute('aria-expanded',o)};$('qg').onclick=$('sN').onclick=$('rN2').onclick=next;
+$('songs').onclick=$('songs2').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.q){Q.push(songs[b.dataset.q].id);queue();b.textContent='已點';setTimeout(()=>b.textContent='點歌',1200);return}
+ if(b.dataset.f){const id=songs[b.dataset.f].id;fav.has(id)?fav.delete(id):fav.add(id);save('fav',[...fav]);const y=scrollY;list();scrollTo(0,y);return}
+if(b.dataset.del){const s=songs[b.dataset.del];user=user.filter(x=>x!==s);files=files.filter(x=>x!==s);save('yt',user);return home()}curBase=songs[b.dataset.s];sing(curBase)};
 $('demo').onclick=async()=>{const b=$('demo');b.disabled=true;b.textContent='正在產生示範…';AC();const base=curBase=BUILT[0],song=await build(base),buf=await render(base,song,0,'voice',n=>{if(n.p===1)return{c:n.b>=4?-20:-75,drop:n.b>=4?-60:0};if(n.p===4)return{late:.19};if(n.p===5)return{flat:1,g:.7,c:n.b<4?-28:0};return{c:Math.sin(n.s*9)*10}}),S=await track(buf);take={base,song,buf,r0:0,S,over:{},demo:true,ev:evalAll(song,S)};b.disabled=false;b.textContent='先看一次示範複盤';review()};
 /* ---------- 找歌：歌名／歌手建議來自 iTunes，影片來自 YouTube 官方搜尋 ---------- */
 const SITE_KEY='';/* 想讓所有人都能搜尋時，把限制過網址的金鑰放這裡 */
