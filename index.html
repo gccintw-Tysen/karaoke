@@ -122,8 +122,9 @@ details form{display:grid;gap:14px;padding:4px 0 22px}
 #pit i{height:14px;border-radius:7px;position:relative;background:linear-gradient(90deg,#ff8a5c,#ff8a5c33 30%,#6fe3b4 42% 58%,#ff8a5c33 70%,#ff8a5c);box-shadow:inset 0 2px 4px #000}#pit i::after{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--x,50%);width:5px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 7px #000}#pit span{font-size:15px}
 #ly{padding:10px 14px 14px;min-height:124px;font-weight:900}
 #ly div{font-size:clamp(25px,7.4vw,46px);line-height:1.35}#ly div+div{font-size:clamp(17px,4.6vw,26px);opacity:.65;text-align:right}
-#vids:not([hidden])~#lane{order:1}#vids:not([hidden])~#dock{order:2}#vids:not([hidden])~#ly{background:#000;min-height:0;padding:8px 16px 12px;text-align:center}#vids:not([hidden])~#ly div+div{text-align:center}#l1[data-c]::before{content:attr(data-c);color:var(--guide);letter-spacing:.2em;margin-right:.4em;font-size:.6em;vertical-align:.2em}
-#ly span{color:transparent;background:linear-gradient(90deg,var(--guide) var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text;white-space:pre-wrap}
+#vids:not([hidden])~#lane{order:1}#vids:not([hidden])~#dock{order:2}#vids:not([hidden])~#ly{background:#000;min-height:0;padding:8px 16px 12px;text-align:center}#vids:not([hidden])~#ly div+div{text-align:center}#l1[data-c]::before{content:attr(data-c);color:#1f5cff;letter-spacing:.2em;margin-right:.4em;font-size:.6em;vertical-align:.2em}
+#ly span{color:transparent;background:linear-gradient(90deg,#1f5cff var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text;white-space:pre-wrap}
+#ly span[data-on]{filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
 #dock{padding:13px 12px max(15px,env(safe-area-inset-bottom));z-index:2;box-shadow:inset 0 1px 0 #fff,0 -2px 0 #6a6e75,0 -8px 18px #000}
 #prog{height:9px;border-radius:5px;max-width:900px;margin:0 auto 13px;background:#101014;box-shadow:inset 0 2px 4px #000,0 1px 0 #fff;overflow:hidden}#prog i{display:block;height:100%;background:linear-gradient(#ffe79a,#f2a90f);width:0}
 #gd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:900px;margin:auto}
@@ -249,8 +250,9 @@ function melody(tr){const S=tr.map((s,i)=>{const w=tr.slice(Math.max(0,i-3),i+4)
  const end=()=>{if(c&&c.e-c.s>=.1)notes.push({s:c.s,e:c.e,m:med(c.v),x:'',b:(c.e-c.s)*1.5});c=null};
  for(const s of S){if(s.m==null){if(c&&s.t-c.e>.08)end();continue}if(c&&Math.abs(s.m-med(c.v.slice(-25)))>.7){if(++c.o>3){end()}else continue}
   if(!c)c={s:s.t-.02,v:[],o:0};else c.o=0;c.v.push(s.m);c.e=s.t+.02}end();return notes}
+const spl=(x,s,e)=>{const c=[...x],d=(e-s)/c.length;return c.map((x,i)=>({x,s:s+i*d,e:s+(i+1)*d}))};
 function lrc(txt,dur){const a=[];for(const l of (txt||'').split('\n')){const x=l.replace(/\[[^\]]*\]/g,'').trim();for(const m of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))if(x)a.push({start:+m[1]*60+ +m[2],text:x})}
- a.sort((p,q)=>p.start-q.start);return a.map((p,i)=>{const end=Math.min(a[i+1]?.start??Infinity,p.start+9,dur||Infinity);return{...p,i,end,sy:[{x:p.text,s:p.start,e:end-.2}]}})}
+ a.sort((p,q)=>p.start-q.start);return a.map((p,i)=>{const end=Math.min(a[i+1]?.start??Infinity,p.start+9,dur||Infinity);return{...p,i,end,sy:spl(p.text,p.start,end-.2)}})}
 function group(notes,ph){if(ph.length){notes=notes.filter(n=>{const p=ph.find(p=>n.s>=p.start-.4&&n.s<p.end-.1);if(p)n.p=p.i;return p})}
  else{notes.forEach((n,i)=>{const p=ph.at(-1);if(!p||n.s-notes[i-1].e>.55||n.e-p.start>9)ph.push({i:ph.length,start:n.s,end:n.e,sy:[],text:''});n.p=ph.length-1;ph.at(-1).end=n.e})}
  ph.forEach(p=>{p.n0=notes.findIndex(n=>n.p===p.i);p.n1=p.n0<0?0:notes.findLastIndex(n=>n.p===p.i)+1;if(p.n0<0)p.n0=0});return{notes,phrases:ph}}
@@ -405,7 +407,7 @@ async function sing(base,opt={}){const id=++ses;AC();P?.stop();closeMic();show('
   const k=ph.findIndex(p=>t<p.end+.15);
   if(isY&&song.hasL&&k>=0){const g=ph[k].start-t,z=k?ph[k].start-ph[k-1].end:9,n=z>2.5&&g>0&&g<=3?'●'.repeat(Math.ceil(g)):'';if(n)$('l1').dataset.c=n;else delete $('l1').dataset.c}
   if(k!==li&&(ph.length||!isY)){li=k;const ln=(e,p)=>e.innerHTML=(p?.sy||[]).map(y=>`<span>${esc(y.x)}</span>`).join('');ln($('l1'),ph[k]);ln($('l2'),pp?null:ph[k+1]);if(!ph.length)$('l1').textContent=isY?'跟著影片唱':'跟著音樂唱';else if(k>=0&&!ph[k].sy.length)$('l1').textContent=pname(ph[k])}
-  const p=ph[k];if(p?.sy.length)[...$('l1').children].forEach((e,i)=>{const y=p.sy[i];e.style.setProperty('--p',clamp((t-y.s)/(y.e-y.s),0,1)*100+'%')});
+  const p=ph[k];if(p?.sy.length)[...$('l1').children].forEach((e,i)=>{const y=p.sy[i];const v=clamp((t-y.s)/(y.e-y.s),0,1);e.style.setProperty('--p',v*100+'%');e.toggleAttribute('data-on',v>0)});
   const want=cfg.auto&&can&&!pp&&lastW.has(k)&&t>(p?.start??0)-1&&guide===0?(isY?2:1):guide;if(want!==sg){sg=want;P.set(want);paintG(want)}
   if(isY)dur=P.a.getDuration?.()||0;$('prog').firstChild.style.width=(pp?clamp((t-from)/(to-from),0,1):dur?t/dur:0)*100+'%';
   if(P.ended())return finish();requestAnimationFrame(frame)};
@@ -463,7 +465,7 @@ const lyC={},credit=/^\s*(作?[詞词曲]|作[詞词]作?曲|編曲|编曲|製�
 const hasSub=(t,c)=>!/keep the vibes/i.test(c)&&/字幕|歌詞|歌词|lyric|KTV|karaoke|卡拉/i.test(t);
 async function lyrics(b,d){const k=b.id+'|'+b.a;return lyC[k]??=(async()=>{const m=b.t.match(/《(.+?)》.*原唱\s*[:：]\s*(.+)$/),r=await fetch(FN+'ktv-lyrics?'+new URLSearchParams({t:m?m[1]:b.t,by:b.by||m?.[2]||'',d:Math.round(d)||0}),{signal:AbortSignal.timeout(15000)});if(r.status===404)return null;if(!r.ok){delete lyC[k];throw Error('net')}
  const x=await r.json();return{diff:x.diff,L:lrc(x.lrc,d).filter(p=>!credit.test(p.text))}})().catch(e=>{delete lyC[k];throw e})}
-const cue=(L,o)=>L.map((p,i)=>{const start=p.start+o,end=Math.min((L[i+1]?.start??1e9)+o,p.start+o+9),e=Math.min(end-.12,start+Math.max(1.2,[...p.text].length*(/[\u3040-\u9fff]/.test(p.text)?.46:.11)));return{...p,i,start,end,n0:0,n1:0,sy:[{x:p.text,s:start,e}]}});
+const cue=(L,o)=>L.map((p,i)=>{const start=p.start+o,end=Math.min((L[i+1]?.start??1e9)+o,p.start+o+9),e=Math.min(end-.12,start+Math.max(1.2,[...p.text].length*(/[\u3040-\u9fff]/.test(p.text)?.46:.11)));return{...p,i,start,end,n0:0,n1:0,sy:spl(p.text,start,e)}});
 /* ---------- 找歌：歌名／歌手建議來自 iTunes，影片來自 YouTube 官方搜尋 ---------- */
 const SITE_KEY='';/* 想讓所有人都能搜尋時，把限制過網址的金鑰放這裡 */
 const ytKey=()=>load('key','')||SITE_KEY;let qn=0,R=null,sugs=[],qt;
